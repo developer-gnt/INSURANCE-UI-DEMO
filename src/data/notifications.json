@@ -1,0 +1,108 @@
+[
+  {
+    "id": "notif-1",
+    "title": "Renewal due in 5 days — POL-20481",
+    "message": "Rahul Sharma's HDFC ERGO Health policy expires on 28 Nov 2026.",
+    "type": "Renewal",
+    "targetRole": "all",
+    "relatedPath": "/renewals",
+    "createdAt": "2026-11-23 09:00",
+    "read": false
+  },
+  {
+    "id": "notif-2",
+    "title": "Grace renewal requires immediate action",
+    "message": "Vikram Jain's Niva Bupa policy (POL-21508) expired on 15 Nov and is in grace period.",
+    "type": "Renewal",
+    "targetRole": "staff",
+    "targetUserId": "user-staff-1",
+    "relatedPath": "/staff/renewals",
+    "createdAt": "2026-11-23 08:30",
+    "read": false
+  },
+  {
+    "id": "notif-3",
+    "title": "Claim document requested for CLM-2026-041",
+    "message": "Please upload Final Discharge Summary & Itemized Hospital Bill for Kokilaben Hospital.",
+    "type": "Document",
+    "targetRole": "client",
+    "targetUserId": "user-client-1",
+    "relatedPath": "/client/claims-documents",
+    "createdAt": "2026-11-22 15:15",
+    "read": false
+  },
+  {
+    "id": "notif-4",
+    "title": "Discrepancy flagged in Care Health import",
+    "message": "Policy number changed (POL-20912 -> POL-20912-R2) with +₹2,800 premium delta.",
+    "type": "Renewal",
+    "targetRole": "admin",
+    "relatedPath": "/admin/renewal-comparison",
+    "createdAt": "2026-11-22 11:10",
+    "read": false
+  },
+  {
+    "id": "notif-5",
+    "title": "Disputed commission follow-up pending",
+    "message": "₹1,220 short-credit reported on Niva Bupa policy POL-18109.",
+    "type": "System",
+    "targetRole": "admin",
+    "relatedPath": "/admin/finance",
+    "createdAt": "2026-11-21 17:45",
+    "read": false
+  },
+  {
+    "id": "notif-6",
+    "title": "Renewal follow-up due tomorrow",
+    "message": "Follow up with Rahul Sharma on POL-20481 renewal quote before expiry.",
+    "type": "Renewal",
+    "targetRole": "staff",
+    "targetUserId": "user-staff-1",
+    "relatedPath": "/staff/renewals",
+    "createdAt": "2026-11-23 08:00",
+    "read": false
+  },
+  {
+    "id": "notif-7",
+    "title": "Policy renewal reminder — POL-19832",
+    "message": "Your LIC Jeevan Amar Term policy (POL-19832) is due for renewal on 02 Dec 2026.",
+    "type": "Renewal",
+    "targetRole": "client",
+    "targetUserId": "user-client-1",
+    "relatedPath": "/client/renewals",
+    "createdAt": "2026-11-21 09:00",
+    "read": false
+  },
+  {
+    "id": "notif-8",
+    "title": "Motor policy updated — POL-18276",
+    "message": "45% No-Claim Bonus quote prepared for your Honda City motor policy.",
+    "type": "Claim",
+    "targetRole": "client",
+    "targetUserId": "user-client-1",
+    "relatedPath": "/client/policies",
+    "createdAt": "2026-11-22 10:00",
+    "read": false
+  },
+  {
+    "id": "notif-9",
+    "title": "New client onboarded — Kavita Mehta",
+    "message": "Priya Mehta added Kavita Mehta and issued POL-22410 (HDFC ERGO).",
+    "type": "System",
+    "targetRole": "admin",
+    "relatedPath": "/admin/clients/client-5",
+    "createdAt": "2026-11-21 16:00",
+    "read": true
+  },
+  {
+    "id": "notif-10",
+    "title": "Care Health TPA query logged",
+    "message": "Additional physician consultation note requested for Anita Desai (CLM-2026-039).",
+    "type": "Claim",
+    "targetRole": "staff",
+    "targetUserId": "user-staff-1",
+    "relatedPath": "/staff/claims",
+    "createdAt": "2026-11-21 14:20",
+    "read": true
+  }
+]

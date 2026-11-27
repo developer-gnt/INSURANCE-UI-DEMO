@@ -1,0 +1,40 @@
+[
+  {
+    "id": "user-admin-1",
+    "name": "Admin",
+    "email": "admin@insadv.in",
+    "password": "112233",
+    "role": "admin",
+    "title": "Principal Insurance Advisor",
+    "phone": "+91 98201 10001",
+    "avatarInitials": "AD",
+    "language": "English",
+    "lastLogin": "2026-11-23T08:45:00Z"
+  },
+  {
+    "id": "user-staff-1",
+    "name": "Priya Mehta",
+    "email": "staff@insadv.in",
+    "password": "112233",
+    "role": "staff",
+    "title": "Senior Renewal & Servicing Advisor",
+    "phone": "+91 98201 20002",
+    "avatarInitials": "PM",
+    "staffId": "staff-2",
+    "language": "English",
+    "lastLogin": "2026-11-23T09:10:00Z"
+  },
+  {
+    "id": "user-client-1",
+    "name": "Rahul Sharma",
+    "email": "client@insadv.in",
+    "password": "112233",
+    "role": "client",
+    "title": "Policyholder",
+    "phone": "+91 98112 45670",
+    "avatarInitials": "RS",
+    "clientId": "client-1",
+    "language": "English",
+    "lastLogin": "2026-11-23T09:30:00Z"
+  }
+]

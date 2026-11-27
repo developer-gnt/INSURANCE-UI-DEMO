@@ -1,0 +1,117 @@
+[
+  {
+    "id": "fin-1",
+    "type": "Income",
+    "category": "Insurer Commission Payout",
+    "description": "HDFC ERGO Monthly Agency Commission Batch (Oct 2026)",
+    "amount": 118400,
+    "date": "2026-11-05",
+    "referenceNo": "NEFT-HE-261105",
+    "financialYear": "FY 2026-27",
+    "reconciled": true,
+    "notes": "Matched against HDFC bank statement."
+  },
+  {
+    "id": "fin-2",
+    "type": "Income",
+    "category": "Insurer Commission Payout",
+    "description": "Niva Bupa Quarterly Renewal Incentive & Brokerage",
+    "amount": 86500,
+    "date": "2026-11-11",
+    "referenceNo": "NEFT-NB-261111",
+    "financialYear": "FY 2026-27",
+    "reconciled": true,
+    "notes": "Includes Q2 retention bonus."
+  },
+  {
+    "id": "fin-3",
+    "type": "Income",
+    "category": "Insurer Commission Payout",
+    "description": "Care Health & LIC Renewal Commission Settlement",
+    "amount": 64200,
+    "date": "2026-11-18",
+    "referenceNo": "NEFT-CL-261118",
+    "financialYear": "FY 2026-27",
+    "reconciled": false,
+    "notes": "Pending final TDS certificate reconciliation."
+  },
+  {
+    "id": "fin-4",
+    "type": "Expense",
+    "category": "Staff Salaries",
+    "description": "Monthly Advisory & Operations Staff Payroll (Nov 2026)",
+    "amount": 112000,
+    "date": "2026-11-01",
+    "referenceNo": "PAY-2026-11",
+    "financialYear": "FY 2026-27",
+    "reconciled": true
+  },
+  {
+    "id": "fin-5",
+    "type": "Expense",
+    "category": "Office & Utilities",
+    "description": "Office Rent, Broadband, and Electricity — Andheri Advisory Desk",
+    "amount": 32500,
+    "date": "2026-11-03",
+    "referenceNo": "EXP-OFC-1103",
+    "financialYear": "FY 2026-27",
+    "reconciled": true
+  },
+  {
+    "id": "fin-6",
+    "type": "Expense",
+    "category": "Software & Cloud",
+    "description": "Email Suite, Cloud Backup & Renewal Communications Subscription",
+    "amount": 8400,
+    "date": "2026-11-08",
+    "referenceNo": "EXP-SFT-1108",
+    "financialYear": "FY 2026-27",
+    "reconciled": true
+  },
+  {
+    "id": "fin-7",
+    "type": "Expense",
+    "category": "Client Travel & Visits",
+    "description": "Senior Client Home Visits & Document Pickup Conveyance",
+    "amount": 6200,
+    "date": "2026-11-14",
+    "referenceNo": "EXP-TRV-1114",
+    "financialYear": "FY 2026-27",
+    "reconciled": false
+  },
+  {
+    "id": "fin-8",
+    "type": "Refund",
+    "category": "Policy Endorsement Refund",
+    "description": "Pro-rata refund adjustment for cancelled motor policy POL-16990",
+    "amount": 4850,
+    "date": "2026-10-24",
+    "referenceNo": "REF-IC-16990",
+    "financialYear": "FY 2026-27",
+    "reconciled": true,
+    "notes": "Insurer refunded client directly; brokerage clawback adjusted."
+  },
+  {
+    "id": "fin-9",
+    "type": "Outstanding",
+    "category": "Disputed Commission Receivable",
+    "description": "Short-credit claim with Niva Bupa & Care Health (POL-18109, POL-20112)",
+    "amount": 2486,
+    "date": "2026-11-15",
+    "referenceNo": "OUT-DSP-1115",
+    "financialYear": "FY 2026-27",
+    "reconciled": false,
+    "notes": "Under broker desk review."
+  },
+  {
+    "id": "fin-10",
+    "type": "Outstanding",
+    "category": "Pending Brokerage Cycle",
+    "description": "November New Business & Renewal Brokerage Due in Dec Payout",
+    "amount": 15780,
+    "date": "2026-11-22",
+    "referenceNo": "OUT-NOV-26",
+    "financialYear": "FY 2026-27",
+    "reconciled": false
+  }
+]

@@ -1,0 +1,140 @@
+[
+  {
+    "id": "act-1",
+    "title": "New client added",
+    "description": "Priya added a new client — Kavita Mehta",
+    "actorName": "Priya Mehta",
+    "actorRole": "staff",
+    "actorStaffId": "staff-2",
+    "clientId": "client-5",
+    "module": "Clients",
+    "timestamp": "2026-11-23 09:20",
+    "relativeTime": "10 min ago"
+  },
+  {
+    "id": "act-2",
+    "title": "Policy created",
+    "description": "A new health policy (POL-22410) was recorded for Kavita Mehta",
+    "actorName": "Priya Mehta",
+    "actorRole": "staff",
+    "actorStaffId": "staff-2",
+    "clientId": "client-5",
+    "module": "Policies",
+    "timestamp": "2026-11-23 08:55",
+    "relativeTime": "35 min ago"
+  },
+  {
+    "id": "act-3",
+    "title": "Renewal follow-up updated",
+    "description": "Marked as pending confirmation for Rahul Sharma (POL-20481)",
+    "actorName": "Priya Mehta",
+    "actorRole": "staff",
+    "actorStaffId": "staff-2",
+    "clientId": "client-1",
+    "module": "Renewals",
+    "timestamp": "2026-11-23 08:30",
+    "relativeTime": "1 hour ago"
+  },
+  {
+    "id": "act-4",
+    "title": "Document uploaded",
+    "description": "Policy document uploaded for Anita Desai (POL-20912)",
+    "actorName": "Priya Mehta",
+    "actorRole": "staff",
+    "actorStaffId": "staff-2",
+    "clientId": "client-2",
+    "module": "Documents",
+    "timestamp": "2026-11-23 07:30",
+    "relativeTime": "2 hours ago"
+  },
+  {
+    "id": "act-5",
+    "title": "Document uploaded",
+    "description": "You uploaded a policy document for POL-20481",
+    "actorName": "Rahul Sharma",
+    "actorRole": "client",
+    "clientId": "client-1",
+    "module": "Documents",
+    "timestamp": "2026-11-23 07:30",
+    "relativeTime": "2 hours ago"
+  },
+  {
+    "id": "act-6",
+    "title": "Client details updated",
+    "description": "Updated contact information for Vikram Jain",
+    "actorName": "Priya Mehta",
+    "actorRole": "staff",
+    "actorStaffId": "staff-2",
+    "clientId": "client-4",
+    "module": "Clients",
+    "timestamp": "2026-11-23 05:30",
+    "relativeTime": "4 hours ago"
+  },
+  {
+    "id": "act-7",
+    "title": "Policy updated",
+    "description": "Your motor policy (POL-18276) NCB quote was updated",
+    "actorName": "Priya Mehta",
+    "actorRole": "staff",
+    "actorStaffId": "staff-2",
+    "clientId": "client-1",
+    "module": "Policies",
+    "timestamp": "2026-11-22 10:00",
+    "relativeTime": "1 day ago"
+  },
+  {
+    "id": "act-8",
+    "title": "Renewal reminder",
+    "description": "Reminder for health policy renewal on 28 Nov (POL-20481)",
+    "actorName": "System Scheduler (Simulated)",
+    "actorRole": "admin",
+    "clientId": "client-1",
+    "module": "Renewals",
+    "timestamp": "2026-11-21 09:00",
+    "relativeTime": "2 days ago"
+  },
+  {
+    "id": "act-9",
+    "title": "Renewal batch imported",
+    "description": "Imported CareHealth_Dec2026_Dump.csv and flagged 2 discrepancies",
+    "actorName": "Admin",
+    "actorRole": "admin",
+    "module": "Renewals",
+    "timestamp": "2026-11-21 11:05",
+    "relativeTime": "2 days ago"
+  },
+  {
+    "id": "act-10",
+    "title": "Commission dispute logged",
+    "description": "Marked Niva Bupa policy POL-18109 commission as Disputed (₹1,220 short-credit)",
+    "actorName": "Admin",
+    "actorRole": "admin",
+    "clientId": "client-7",
+    "module": "Finance",
+    "timestamp": "2026-11-20 17:40",
+    "relativeTime": "3 days ago"
+  },
+  {
+    "id": "act-11",
+    "title": "Claim status updated",
+    "description": "Marked CLM-2026-038 (Mohammed Khan) as Approved for ₹88,500",
+    "actorName": "Priya Mehta",
+    "actorRole": "staff",
+    "actorStaffId": "staff-2",
+    "clientId": "client-3",
+    "module": "Claims",
+    "timestamp": "2026-11-20 15:10",
+    "relativeTime": "3 days ago"
+  },
+  {
+    "id": "act-12",
+    "title": "Staff assignment updated",
+    "description": "Assigned Prakash Verma renewal follow-up to Vikram Singh",
+    "actorName": "Admin",
+    "actorRole": "admin",
+    "clientId": "client-13",
+    "module": "Staff",
+    "timestamp": "2026-11-19 14:20",
+    "relativeTime": "4 days ago"
+  }
+]

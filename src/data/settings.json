@@ -1,0 +1,15 @@
+{
+  "businessName": "Insurance Advisor CRM & Advisory Services",
+  "advisorLicenseNo": "IRDAI-IND-2026-88412",
+  "email": "advisory@insadv.in",
+  "phone": "+91 22 4012 8890",
+  "address": "Suite 504, Peninsula Corporate Park, Andheri West, Mumbai 400053",
+  "defaultLanguage": "English",
+  "reminderScheduleDays": [60, 30, 15, 7, 3],
+  "whatsappSimulatedEnabled": true,
+  "emailRemindersSimulatedEnabled": true,
+  "notifyOnOverdueRenewals": true,
+  "notifyOnClaimUpdate": true,
+  "notifyOnDocumentUpload": true,
+  "clientPortalPreviewEnabled": true
+}

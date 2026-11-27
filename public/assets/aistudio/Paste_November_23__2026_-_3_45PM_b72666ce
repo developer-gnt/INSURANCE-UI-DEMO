@@ -1,0 +1,1221 @@
+# MASTER BUILD PROMPT — INSURANCE ADVISOR CRM
+## Complete Role-Based CRM Application | Interactive Frontend Prototype
+
+Act as a senior full-stack architect, product designer, UI/UX engineer, React developer, and QA engineer.
+
+Your task is to build a complete, professional, responsive, and fully interactive **Insurance Advisor CRM & Business Management System** based on the supplied project requirements, three dashboard wireframes, and the existing landing page design reference.
+
+This is not a static UI demonstration. Build a connected application in which navigation, authentication, role permissions, CRUD operations, forms, filters, tables, dashboards, notifications, and other user interactions work correctly using realistic mock data.
+
+Do not stop after creating the dashboards. Implement every page listed in this specification.
+
+---
+
+# 1. PROJECT OBJECTIVE
+
+Build a centralized Insurance Advisor CRM that helps an insurance advisory business manage:
+
+- Clients and their personal information
+- Family members and relationships
+- Insurance companies and products
+- Insurance policies and policy history
+- Policy renewals and renewal comparisons
+- Claims and claim documentation
+- KYC and other documents
+- Staff members and assignments
+- Tasks, reminders, and calendars
+- Customer communications
+- Finance and commissions
+- Reports and analytics
+- System settings and audit logs
+
+The application must support three distinct roles:
+
+1. Admin
+2. Staff
+3. Client
+
+All three roles must use the same overall design system and application identity. Their navigation, dashboards, available actions, and data access must change according to their permissions.
+
+# 2. DESIGN REFERENCES — MUST FOLLOW
+
+Use the following existing landing page as the primary design reference:
+
+https://insurance-advisor-crm-2pmd-7iognt7sz-gnt4.vercel.app/
+
+Use the three attached wireframe screenshots as the visual references for:
+
+- Admin Dashboard
+- Staff Dashboard
+- Client Dashboard
+
+Important design requirements:
+
+1. Maintain the visual identity of the existing landing page.
+2. Reproduce the overall visual language of the supplied dashboard wireframes.
+3. Maintain consistency across all three roles.
+4. Do not independently redesign each role.
+5. Use the same sidebar structure, top navigation, spacing system, typography, buttons, cards, tables, icons, borders, shadows, and interaction patterns.
+6. Only role-specific navigation, content, information visibility, and actions should differ.
+
+## Design direction
+
+Use a modern, premium, trustworthy insurance-business aesthetic.
+
+Visual characteristics:
+
+- Deep teal/dark green sidebar
+- Teal and turquoise primary accents
+- White and very light blue-grey workspace backgrounds
+- Navy/dark text
+- Soft pastel KPI cards
+- Subtle borders and shadows
+- Rounded cards and controls
+- Clean Lucide-style icons
+- Professional charts and data visualizations
+- Clear typography and readable information hierarchy
+
+Use the reference landing page and screenshots to determine the actual visual styling. Do not invent an unrelated color palette.
+
+## Shared application shell
+
+All authenticated dashboards must use a consistent layout:
+
+- Left sidebar with logo and role/workspace label
+- Collapsible sidebar
+- Top navigation bar
+- Global search
+- Notifications icon with unread count
+- User avatar and profile dropdown
+- Main content area
+- Consistent page title and subtitle
+- Breadcrumbs where useful
+- Consistent action buttons
+- Responsive layout
+
+The sidebar must remain consistent in appearance across Admin, Staff, and Client workspaces.
+
+# 3. TECHNOLOGY STACK
+
+Use the PERN stack as the intended project architecture:
+
+- PostgreSQL
+- Express.js
+- React.js
+- Node.js
+
+For this current interactive demonstration prototype:
+
+- Use React for the frontend.
+- Use reusable components and a clean component architecture.
+- Use JSON files/modules as the mock data source.
+- Use localStorage for demo persistence.
+- Do not require a real PostgreSQL database or Express backend for the prototype.
+- Keep the data and service layers organized so a real PERN backend can be integrated later.
+
+Preferred frontend tools:
+
+- React
+- TypeScript
+- Tailwind CSS
+- React Router
+- Lucide React icons
+- Recharts for charts
+- A consistent toast/notification system
+
+If the environment does not support a preferred library, use an equivalent supported solution without breaking functionality.
+
+# 4. DEMO AUTHENTICATION
+
+Create a professional login page with:
+
+- Application branding
+- Email field
+- Password field
+- Show/hide password
+- Remember me
+- Login button
+- Form validation
+- Error messages
+- Loading state
+- Forgot password interface
+
+Implement three demo accounts.
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@insadv.in | 112233 |
+| Staff | staff@insadv.in | 112233 |
+| Client | client@insadv.in | 112233 |
+
+## Login behaviour
+
+- Admin login must open the Admin Dashboard.
+- Staff login must open the Staff Dashboard.
+- Client login must open the Client Dashboard.
+- Each account must load the correct role-specific navigation.
+- Each account must receive the appropriate permissions and data visibility.
+- Invalid credentials must show a clear error.
+- Logout must clear the authenticated session.
+- Refreshing the browser must preserve a valid demo session.
+- Users must not be able to access another role's pages by manually entering a URL.
+- Unauthenticated users must be redirected to Login.
+- Authenticated users must be redirected to their own dashboard.
+
+This is a demonstration authentication system only. Do not describe it as production-secure authentication.
+
+# 5. ROLE-BASED ACCESS CONTROL (RBAC)
+
+Implement actual working role-based access control.
+
+Do not merely hide sidebar items. Enforce role permissions at the route, page, component, action, and data-access levels.
+
+## ADMIN
+
+Admin has full management access to all business modules.
+
+Admin can:
+
+- View all clients
+- Create, edit, and manage clients
+- Manage family members
+- Manage policies and policy history
+- Manage renewals and renewal comparisons
+- Manage claims
+- Manage insurers and products
+- Manage documents
+- Manage staff accounts and assignments
+- Manage tasks and calendar
+- View communication history
+- Manage finance and commissions
+- View business reports
+- Manage settings
+- View audit logs
+
+## STAFF
+
+Staff has operational access to assigned business records.
+
+Staff can:
+
+- View assigned clients
+- Create clients if permitted by the demo workflow
+- View and update permitted client details
+- Manage permitted family information
+- View and manage assigned policies
+- Handle assigned renewals
+- Review renewal comparison records
+- Handle assigned claims
+- Upload and manage permitted documents
+- Manage assigned tasks
+- Record communications
+- View personal notifications
+- View personal activity
+
+Staff must not access Admin-only settings, staff management, unrestricted financial information, or other restricted administrative functions.
+
+Staff must not access another staff member's assigned records unless explicitly authorized by the permissions configuration.
+
+## CLIENT
+
+Client can access only their own personal information and associated records.
+
+Client can:
+
+- View their profile
+- Update permitted profile fields
+- View their family information
+- View their policies
+- View policy details and available documents
+- View upcoming renewals
+- View claim status
+- Upload documents requested by the advisory team
+- View their own notifications
+
+Client must never access:
+
+- Other clients' records
+- Internal staff information
+- Admin dashboards
+- Internal communications
+- Commission information
+- Business financial records
+- Staff tasks
+- Internal audit logs
+- Other clients' documents or claims
+
+Implement a centralized permissions configuration rather than scattering role checks throughout the code.
+
+# 6. REQUIRED PAGES — ALL MUST BE IMPLEMENTED
+
+Build all 43 logical pages below.
+
+Do not omit, merge away, or replace required pages with placeholder screens.
+
+## A. ADMIN WORKSPACE — 18 PAGES
+
+1. Admin Dashboard
+   - Total clients
+   - Total policies
+   - Upcoming renewals
+   - Active staff
+   - Total premium volume
+   - Pending claims
+   - Overdue renewals
+   - Pending tasks
+   - Premium overview chart
+   - Policy distribution chart
+   - Staff performance
+   - Upcoming renewals table
+   - Recent activity
+   - Quick actions
+
+2. Clients
+   - Client listing
+   - Search
+   - Filters
+   - Sorting
+   - Pagination
+   - Add client
+   - Edit client
+   - View client
+   - Delete with confirmation
+   - Export where appropriate
+
+3. Client Details
+   - Personal information
+   - Contact information
+   - Family members
+   - Policies
+   - Renewals
+   - Claims
+   - Documents
+   - Communication history
+   - Activity history
+
+4. Family Management
+   - Family member listing
+   - Add member
+   - Edit member
+   - Relationship management
+   - Link members to policies
+   - View family history
+
+5. Policies
+   - Policy listing
+   - Search and filters
+   - Add policy
+   - Edit policy
+   - View policy
+   - Policy status
+   - Policyholder and covered members
+   - Insurer and product
+
+6. Policy Details
+   - Policy information
+   - Insurer
+   - Product
+   - Premium
+   - Sum insured
+   - Policy dates
+   - Covered members
+   - Documents
+   - Renewal history
+   - Activity history
+
+7. Renewals
+   - Upcoming renewals
+   - Overdue renewals
+   - Completed renewals
+   - Renewal status
+   - Assigned staff
+   - Follow-up records
+   - Search and filters
+   - Update renewal status
+
+8. Renewal Comparison
+   - Upload Excel/CSV demonstration interface
+   - Display imported records
+   - Compare old and new policy information
+   - Highlight premium differences
+   - Identify changed details
+   - Display missing information
+   - Display possible duplicate records
+   - Display discrepancies
+   - Assign follow-up
+   - Mark records as reviewed
+   - Provide a sample downloadable template if supported
+
+9. Claims
+   - Claims listing
+   - Add claim
+   - Claim details
+   - Claim type
+   - Claim status
+   - Claim documents
+   - Assigned staff
+   - Follow-up history
+   - Update status
+
+10. Insurers
+    - Insurer listing
+    - Add insurer
+    - Edit insurer
+    - View insurer
+    - Contact information
+    - Associated products
+
+11. Products
+    - Product listing
+    - Add product
+    - Edit product
+    - Product category
+    - Insurer association
+    - Product information
+
+12. Documents
+    - Central document repository
+    - Upload
+    - Preview supported files
+    - Download
+    - Search
+    - Filter
+    - Document category
+    - Client association
+    - Policy association
+    - Document status
+
+13. Staff Management
+    - Staff listing
+    - Add staff
+    - Edit staff
+    - Activate/deactivate staff
+    - Assign clients
+    - Assign policies
+    - Assign renewals
+    - Assign claims
+    - View staff activity
+
+14. Tasks & Calendar
+    - Task listing
+    - Create task
+    - Edit task
+    - Assign task
+    - Due date
+    - Priority
+    - Task status
+    - Calendar view
+    - Overdue tasks
+    - Completed tasks
+
+15. Communications
+    - Communication history
+    - Client association
+    - WhatsApp record
+    - Email record
+    - Call notes
+    - Communication type
+    - Date and time
+    - Follow-up status
+
+16. Finance & Commissions
+    - Income records
+    - Expense records
+    - Commission records
+    - Expected commission
+    - Received commission
+    - Pending commission
+    - Disputed commission
+    - Refunds
+    - Outstanding amounts
+    - Financial summaries
+
+17. Reports & Analytics
+    - Client reports
+    - Policy reports
+    - Renewal reports
+    - Claims reports
+    - Commission reports
+    - Finance reports
+    - Staff performance
+    - Insurer performance
+    - Date filters
+    - Charts
+    - Export options
+
+18. Settings & Audit Logs
+    - Business profile settings
+    - User/profile settings
+    - Notification preferences
+    - System preferences
+    - Role/permission overview
+    - Audit logs
+    - Activity filters
+
+## B. STAFF WORKSPACE — 14 PAGES
+
+1. Staff Dashboard
+   - Welcome section
+   - My clients
+   - Policies managed
+   - Renewals in next 30 days
+   - Open claims
+   - Business overview chart
+   - Policy distribution
+   - Task summary
+   - Upcoming assigned renewals
+   - Recent activity
+   - Quick actions
+
+2. My Clients
+   - Assigned client listing
+   - Search
+   - Filters
+   - Add client where permitted
+   - View and update permitted records
+
+3. Client Details
+   - Client profile
+   - Family members
+   - Policies
+   - Renewals
+   - Claims
+   - Documents
+   - Communication history
+
+4. Family Management
+   - View family members
+   - Add/edit permitted records
+   - Relationship management
+   - Policy association
+
+5. Policies
+   - Assigned policies
+   - Search
+   - Filters
+   - Add/edit where permitted
+   - Policy status
+
+6. Policy Details
+   - Policy information
+   - Premium
+   - Insurer
+   - Covered members
+   - Documents
+   - Renewal history
+
+7. Renewals
+   - Assigned upcoming renewals
+   - Overdue renewals
+   - Follow-up management
+   - Update status
+   - Record notes
+
+8. Renewal Comparison
+   - Review comparison records
+   - Display discrepancies
+   - Review premium changes
+   - Record follow-up
+   - Update permitted statuses
+
+9. Claims
+   - Assigned claims
+   - Claim details
+   - Document checklist
+   - Follow-up
+   - Status updates
+
+10. Documents
+    - Upload
+    - View
+    - Download
+    - Search
+    - Filter
+    - Client/policy association
+
+11. Tasks & Calendar
+    - My tasks
+    - Create task where permitted
+    - Update task status
+    - Due dates
+    - Calendar
+    - Priority
+
+12. Communications
+    - Client communication history
+    - Call notes
+    - Email records
+    - WhatsApp records
+    - Add interaction notes
+
+13. Notifications
+    - Renewal alerts
+    - Assigned tasks
+    - Claim updates
+    - Document updates
+    - Read/unread status
+
+14. My Activity
+    - Personal activity history
+    - Completed work
+    - Updated records
+    - Recent actions
+
+## C. CLIENT WORKSPACE — 6 PAGES
+
+1. Client Dashboard
+   - Personalized welcome
+   - My policies
+   - Family members
+   - Next renewal
+   - My claims
+   - Policy distribution
+   - Policy timeline
+   - Upcoming renewals
+   - Recent activity
+   - Quick actions
+
+2. My Profile
+   - Personal details
+   - Contact information
+   - Address
+   - Edit permitted fields
+   - Save changes
+
+3. My Family
+   - Family member listing
+   - Relationship
+   - Relevant policy coverage
+   - View family details
+
+4. My Policies
+   - Own policies
+   - Policy details
+   - Insurer
+   - Product
+   - Premium
+   - Coverage
+   - Policy dates
+   - Available documents
+
+5. My Renewals
+   - Upcoming renewals
+   - Expiry dates
+   - Renewal status
+   - Renewal history
+   - Relevant reminders
+
+6. My Claims & Documents
+   - Own claims
+   - Claim status
+   - Claim details
+   - Available documents
+   - Requested documents
+   - Upload requested documents
+   - Document history
+
+Client-facing self-service pages are a proposed extension to the original project scope. Implement them for this requested prototype, but document that business approval is required before production release.
+
+## D. SHARED PAGES — 5 PAGES
+
+1. Login
+2. Forgot Password
+3. Reset Password
+4. Notifications
+5. Profile & Account Settings
+
+Shared pages should reuse common components wherever appropriate.
+
+# 7. MOCK DATA — JSON-BASED DATA ARCHITECTURE
+
+All demo data must be stored in organized JSON files/modules.
+
+Do not hardcode random data independently inside individual components.
+
+Create a centralized mock data structure.
+
+Suggested organization:
+
+src/
+  data/
+    users.json
+    clients.json
+    familyMembers.json
+    insurers.json
+    products.json
+    policies.json
+    renewals.json
+    renewalComparisons.json
+    claims.json
+    documents.json
+    staff.json
+    tasks.json
+    communications.json
+    commissions.json
+    expenses.json
+    notifications.json
+    activities.json
+    settings.json
+
+Create realistic, interconnected sample records.
+
+Suggested initial data volume:
+
+- 3 demo users, one for each role
+- 1,248 clients as a dashboard display value where useful, with a manageable but realistic seed dataset for actual interactions
+- 24 staff display records if required by the dashboard design, while only creating the necessary demo login accounts
+- Multiple family members
+- Multiple insurers
+- Multiple products
+- At least 20 sample policy records
+- At least 15 renewal records
+- At least 8 claim records
+- At least 15 task records
+- Multiple communication records
+- Multiple commission and expense records
+- Notifications and activity records
+
+All records must have consistent IDs and relationships.
+
+Important business rules:
+
+- One client can have multiple policies.
+- One policy can cover multiple family members.
+- A person can be a policyholder on one policy and a dependent on another.
+- A family member may later become a primary client.
+- Previous policy-period records must be preserved.
+- Renewals must not overwrite historical policy data.
+- Claims must be associated with the correct policy and client.
+- Documents must be associated with the correct client, policy, or claim where applicable.
+
+Dashboard metrics must be calculated from the mock data wherever practical. Do not show unrelated numbers in cards and tables.
+
+# 8. PERSISTENCE AND DATA OPERATIONS
+
+Implement working CRUD operations using the JSON seed data and localStorage.
+
+Required operations:
+
+- Create
+- Read
+- Update
+- Delete where permitted
+- Search
+- Filter
+- Sort
+- Pagination
+- Form validation
+- Confirmation dialogs
+- Status updates
+- Assignment changes
+- Data export where appropriate
+
+Behaviour:
+
+- Initial data loads from JSON.
+- User changes persist in localStorage.
+- Refreshing the page must not reset user changes.
+- Add/edit/delete operations must immediately update relevant lists and dashboards.
+- Related records must remain consistent.
+- Provide a Reset Demo Data option for Admin.
+
+For file uploads, support a functional demo using browser file selection and metadata persistence. Do not pretend uploaded files are stored on a real server. Use local browser storage or an appropriate local demo mechanism, with clear file-size limits.
+
+For Excel/CSV renewal comparison, implement actual file parsing if supported. If not, provide a clearly labelled sample-data import workflow instead of a fake successful upload.
+
+# 9. FUNCTIONALITY REQUIREMENTS
+
+Every visible control must have a meaningful working action.
+
+Examples:
+
+- Sidebar links navigate to their correct pages.
+- Dashboard quick actions open the correct forms.
+- Add Client creates a client.
+- Edit Client updates the selected client.
+- Delete Client asks for confirmation.
+- Search filters records.
+- Filters change displayed results.
+- Table sorting works.
+- Pagination changes the current records.
+- Forms validate required information.
+- Save buttons persist changes.
+- Cancel buttons discard unsaved changes.
+- Status badges update when records change.
+- Notifications can be marked as read.
+- Tasks can be completed.
+- Assignments update correctly.
+- Profile changes persist.
+- Logout works.
+- Export actions generate a real downloadable file where supported.
+
+Avoid decorative controls that do nothing.
+
+If a feature requires an external service, provide a realistic demo simulation and label it as simulated.
+
+Do not claim that WhatsApp messages, emails, insurer portal automation, payment processing, or real insurance transactions have occurred.
+
+# 10. SEARCH, FILTERING AND GLOBAL NAVIGATION
+
+Implement:
+
+- Global search
+- Role-specific search results
+- Page-level search
+- Filters
+- Date range filters
+- Status filters
+- Insurer filters
+- Staff assignment filters
+- Sorting
+- Pagination
+- Breadcrumbs
+- Active sidebar state
+- Consistent empty states
+
+Global search should search relevant entities according to the current user's permissions.
+
+# 11. DASHBOARD REQUIREMENTS
+
+Use the attached screenshots as the primary dashboard layout references.
+
+## Admin Dashboard
+
+Reproduce the structure:
+
+- KPI cards
+- Premium overview
+- Policy distribution
+- Staff performance
+- Upcoming renewals
+- Recent activity
+- Quick actions
+
+## Staff Dashboard
+
+Reproduce the structure:
+
+- Personalized welcome section
+- Quick actions
+- My clients
+- Policies managed
+- Upcoming assigned renewals
+- Open claims
+- Business overview
+- Policy distribution
+- Task summary
+- Recent activity
+
+## Client Dashboard
+
+Reproduce the structure:
+
+- Personalized welcome section
+- Quick actions
+- My policies
+- Family members
+- Next renewal
+- My claims
+- Policy overview
+- Policy timeline
+- Upcoming renewals
+- Recent activity
+
+All dashboard cards and charts should use relevant mock data and reflect changes made elsewhere in the application.
+
+# 12. REUSABLE COMPONENT ARCHITECTURE
+
+Build reusable components such as:
+
+- AppLayout
+- Sidebar
+- Topbar
+- Breadcrumbs
+- PageHeader
+- StatCard
+- DataTable
+- SearchBar
+- FilterPanel
+- StatusBadge
+- Modal
+- ConfirmationDialog
+- FormField
+- DatePicker
+- FileUpload
+- NotificationDropdown
+- UserMenu
+- EmptyState
+- LoadingState
+- Toast
+- ChartCard
+- ActivityTimeline
+- ProtectedRoute
+- PermissionGuard
+
+Avoid creating three different implementations of the same component for different roles.
+
+Use shared components with role-specific configuration and permission checks.
+
+# 13. RESPONSIVE DESIGN AND UX
+
+The application must work properly on:
+
+- Desktop
+- Laptop
+- Tablet
+- Mobile
+
+Requirements:
+
+- Responsive sidebar
+- Mobile navigation drawer
+- Responsive tables
+- Responsive cards
+- Charts that resize correctly
+- No horizontal overflow
+- No overlapping elements
+- No clipped buttons
+- Proper form layouts
+- Consistent spacing
+- Accessible labels
+- Keyboard-friendly controls
+- Visible focus states
+
+Add polished but subtle transitions.
+
+Do not overuse animations, gradients, or decorative effects.
+
+Prioritize usability and performance.
+
+# 14. DOCUMENTATION — CREATE A DOCS FOLDER
+
+Create a professional `/docs` folder containing the following Markdown documents.
+
+These documents must describe the actual implementation and must not contain fabricated claims.
+
+## Required documents
+
+1. docs/FRD.md
+   - Functional Requirements Document
+   - System purpose
+   - Roles
+   - Role-wise functional requirements
+   - Page-wise functionality
+   - Business workflows
+   - Validation rules
+   - Acceptance criteria
+
+2. docs/PROJECT_OVERVIEW.md
+   - Project introduction
+   - Business context
+   - Objectives
+   - Scope
+   - User roles
+   - Major modules
+   - Technology stack
+
+3. docs/FEATURES.md
+   - Complete feature inventory
+   - Admin features
+   - Staff features
+   - Client features
+   - Shared features
+
+4. docs/UI_DESIGN_GUIDELINES.md
+   - Design references
+   - Color system
+   - Typography
+   - Layout
+   - Sidebar
+   - Topbar
+   - Cards
+   - Tables
+   - Buttons
+   - Forms
+   - Responsive behaviour
+   - Reusable design patterns
+
+5. docs/RBAC_MATRIX.md
+   - Roles
+   - Permissions
+   - Page access
+   - CRUD permissions
+   - Data visibility
+   - Restricted actions
+
+6. docs/DATABASE_DESIGN.md
+   - Proposed PostgreSQL entities
+   - Tables
+   - Fields
+   - Relationships
+   - Primary keys
+   - Foreign keys
+   - Important business constraints
+
+   Clearly distinguish the proposed future PostgreSQL schema from the current JSON/localStorage demo implementation.
+
+7. docs/API_DOCUMENTATION.md
+   - Proposed future Express API structure
+   - Endpoints
+   - HTTP methods
+   - Request/response examples
+   - Authentication expectations
+   - Authorization expectations
+
+   Mark APIs as proposed if they are not implemented in the current prototype.
+
+8. docs/DEVELOPMENT_SETUP.md
+   - Prerequisites
+   - Installation
+   - Running the application
+   - Project structure
+   - Environment configuration
+   - Demo credentials
+   - Resetting demo data
+
+9. docs/TESTING.md
+   - Authentication tests
+   - RBAC tests
+   - Page navigation tests
+   - CRUD tests
+   - Search and filtering tests
+   - Data persistence tests
+   - Responsive tests
+   - Acceptance checklist
+
+10. docs/SCOPE_AND_ASSUMPTIONS.md
+    - Confirmed requirements
+    - Prototype-only features
+    - Proposed features
+    - Client portal scope extension
+    - External integrations not implemented
+    - Open questions
+    - Production limitations
+
+Also create a root README.md with:
+
+- Project introduction
+- Features
+- Technology stack
+- Installation
+- Run instructions
+- Demo login credentials
+- Documentation links
+
+Documentation must match the actual code and functionality. Never document a feature as implemented when it is only a placeholder or proposed integration.
+
+# 15. CODE QUALITY AND PROJECT STRUCTURE
+
+Maintain a clean and scalable project structure.
+
+Separate:
+
+- Pages
+- Components
+- Layouts
+- Routes
+- Authentication
+- Permissions
+- Hooks
+- Services
+- Data
+- Utilities
+- Types
+- Styles
+- Documentation
+
+Requirements:
+
+- Use TypeScript where supported.
+- Use meaningful names.
+- Avoid duplicated logic.
+- Avoid oversized components.
+- Use reusable forms and tables.
+- Handle errors gracefully.
+- Avoid unnecessary dependencies.
+- Keep mock data separate from UI.
+- Keep permission logic centralized.
+- Keep business rules centralized.
+- Ensure clean imports and no broken routes.
+
+# 16. QUALITY ASSURANCE — MANDATORY
+
+Do not consider the application complete simply because the dashboard looks good.
+
+Test the entire application.
+
+## Authentication checks
+
+- Admin credentials open Admin Dashboard.
+- Staff credentials open Staff Dashboard.
+- Client credentials open Client Dashboard.
+- Incorrect credentials are rejected.
+- Logout works.
+- Session persistence works.
+- Direct URL access is protected.
+
+## RBAC checks
+
+- Admin can access all authorized modules.
+- Staff cannot access restricted Admin pages.
+- Staff cannot access unassigned client records.
+- Client cannot access another client's records.
+- Client cannot access internal financial information.
+- Restricted actions are blocked, not just hidden.
+
+## Functionality checks
+
+- Every sidebar link works.
+- Every required page exists.
+- Add/edit/delete operations work where permitted.
+- Search and filters work.
+- Forms validate correctly.
+- Dashboard values update after data changes.
+- Notifications work.
+- Tasks work.
+- Data persists after refresh.
+- Exports work where implemented.
+- No visible button is inert.
+
+## Visual checks
+
+- All three roles use the same theme.
+- Layout matches supplied wireframes.
+- No broken icons.
+- No missing images.
+- No overlapping UI.
+- No horizontal overflow.
+- No broken responsive layouts.
+- No inconsistent spacing or typography.
+
+## Technical checks
+
+- No compilation errors.
+- No runtime errors.
+- No broken imports.
+- No missing routes.
+- No infinite loading states.
+- No unhandled promise errors.
+- No React key warnings.
+- No major console errors.
+
+Fix issues before declaring completion.
+
+# 17. IMPORTANT BUSINESS RULES AND SCOPE LIMITATIONS
+
+Preserve these rules:
+
+1. A client may have multiple policies.
+2. A policy may cover multiple family members.
+3. A person may have different roles across policies.
+4. Policy history must be preserved across renewal periods.
+5. Renewal processing must not overwrite historical records.
+6. Claims management is for recording, tracking, documentation, and follow-up; the CRM does not adjudicate claims.
+7. Insurer portal automation must not bypass OTP, CAPTCHA, 2FA, security controls, or insurer terms.
+8. WhatsApp and email integrations must be treated as simulated unless actually connected.
+9. Financial management in this prototype is a tracking interface, not a complete accounting or tax-compliance system.
+10. Legal-document tracking must not be presented as legal advice or automated legal decision-making.
+11. The Client workspace is part of this requested prototype, but its production scope requires business approval.
+
+Do not invent business policies, insurer integrations, regulatory approvals, or real financial figures.
+
+# 18. IMPLEMENTATION ORDER
+
+Build the application in this order:
+
+Phase 1 — Foundation
+- Project structure
+- Theme
+- Shared layout
+- Routing
+- Authentication
+- RBAC
+- JSON data
+- localStorage persistence
+
+Phase 2 — Dashboards
+- Admin Dashboard
+- Staff Dashboard
+- Client Dashboard
+
+Phase 3 — Core CRM
+- Clients
+- Client Details
+- Family Management
+- Policies
+- Policy Details
+
+Phase 4 — Insurance Operations
+- Renewals
+- Renewal Comparison
+- Claims
+- Insurers
+- Products
+- Documents
+
+Phase 5 — Business Operations
+- Staff Management
+- Tasks & Calendar
+- Communications
+- Notifications
+- My Activity
+- Finance & Commissions
+
+Phase 6 — Management
+- Reports & Analytics
+- Settings & Audit Logs
+- Profile & Account Settings
+
+Phase 7 — Client Workspace
+- My Profile
+- My Family
+- My Policies
+- My Renewals
+- My Claims & Documents
+
+Phase 8 — Documentation and QA
+- Create all required Markdown documents
+- Test every route
+- Test all three logins
+- Test RBAC
+- Test CRUD
+- Test persistence
+- Test responsiveness
+- Fix all identified issues
+
+# 19. FINAL DELIVERY EXPECTATIONS
+
+The final result must be a complete, cohesive, working CRM prototype.
+
+The following are non-negotiable:
+
+- Three working demo logins.
+- Three distinct role dashboards.
+- Correct role-based navigation.
+- Real permission enforcement within the prototype.
+- All 43 logical pages implemented.
+- Shared and reusable design system.
+- Theme consistent with the supplied landing page.
+- Theme consistent with the three dashboard wireframes.
+- JSON-based mock data.
+- localStorage persistence.
+- Functional CRUD operations.
+- Working search, filtering, sorting, and pagination where applicable.
+- Functional forms and validations.
+- Functional notifications and tasks.
+- Connected dashboards and data.
+- Responsive layouts.
+- Professional empty, loading, and error states.
+- Complete `/docs` folder.
+- Root README.md.
+- No dead buttons.
+- No fake successful integrations.
+- No placeholder pages presented as finished functionality.
+
+Do not sacrifice functionality to make the dashboard visually impressive.
+
+Do not sacrifice visual quality to make the application functional.
+
+The goal is to deliver a polished, realistic, professional insurance CRM demonstration that feels like one complete product across Admin, Staff, and Client workspaces.
+
+**Start by inspecting the supplied design references and establishing the shared design system and application architecture. Then implement the complete application systematically. Do not stop after the first phase or first dashboard.**

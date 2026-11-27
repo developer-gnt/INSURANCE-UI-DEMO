@@ -1,0 +1,6 @@
+{
+  "name": "Insurance Advisor CRM",
+  "description": "Centralized role-based Insurance Advisor CRM & Business Management System for managing clients, families, policies, renewals, claims, documents, tasks, and commissions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

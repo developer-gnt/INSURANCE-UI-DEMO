@@ -1,0 +1,201 @@
+[
+  {
+    "id": "clm-1",
+    "claimNumber": "CLM-2026-041",
+    "clientId": "client-1",
+    "policyId": "pol-1",
+    "insurerId": "ins-1",
+    "claimType": "Cashless",
+    "hospitalOrProvider": "Kokilaben Dhirubhai Ambani Hospital, Mumbai",
+    "incidentDate": "2026-11-12",
+    "filedDate": "2026-11-13",
+    "claimedAmount": 148000,
+    "approvedAmount": 120000,
+    "settledAmount": 0,
+    "status": "Under Review",
+    "assignedStaffId": "staff-2",
+    "checklist": [
+      { "id": "chk-1", "label": "Pre-Authorization Form", "received": true },
+      { "id": "chk-2", "label": "Doctor's Indoor Case Papers", "received": true },
+      { "id": "chk-3", "label": "Diagnostic & Lab Reports", "received": true },
+      { "id": "chk-4", "label": "Final Discharge Summary & Itemized Bill", "received": false }
+    ],
+    "followUpNotes": "Initial cashless approval of ₹1,20,000 granted for Rajendra Sharma's cardiology observation; awaiting final discharge summary for enhancement."
+  },
+  {
+    "id": "clm-2",
+    "claimNumber": "CLM-2026-039",
+    "clientId": "client-2",
+    "policyId": "pol-5",
+    "insurerId": "ins-4",
+    "claimType": "Reimbursement",
+    "hospitalOrProvider": "Ruby Hall Clinic, Pune",
+    "incidentDate": "2026-10-28",
+    "filedDate": "2026-11-04",
+    "claimedAmount": 64500,
+    "approvedAmount": 0,
+    "settledAmount": 0,
+    "status": "Additional Documents Required",
+    "assignedStaffId": "staff-2",
+    "checklist": [
+      { "id": "chk-5", "label": "Signed Reimbursement Claim Form", "received": true },
+      { "id": "chk-6", "label": "Original Pharmacy Receipts", "received": true },
+      { "id": "chk-7", "label": "Cancelled Cheque / NEFT Mandate", "received": true },
+      { "id": "chk-8", "label": "Treating Physician Past Consultation Note", "received": false }
+    ],
+    "followUpNotes": "Care Health TPA raised query for treating physician's initial consultation note. Requested from Anita Desai."
+  },
+  {
+    "id": "clm-3",
+    "claimNumber": "CLM-2026-038",
+    "clientId": "client-3",
+    "policyId": "pol-8",
+    "insurerId": "ins-4",
+    "claimType": "Cashless",
+    "hospitalOrProvider": "Apollo Hospitals, Jubilee Hills",
+    "incidentDate": "2026-11-16",
+    "filedDate": "2026-11-16",
+    "claimedAmount": 92000,
+    "approvedAmount": 88500,
+    "settledAmount": 0,
+    "status": "Approved",
+    "assignedStaffId": "staff-2",
+    "checklist": [
+      { "id": "chk-9", "label": "Cashless Pre-Auth", "received": true },
+      { "id": "chk-10", "label": "Discharge Summary", "received": true },
+      { "id": "chk-11", "label": "Final Settlement Voucher", "received": true }
+    ],
+    "followUpNotes": "Approved for ₹88,500 after ₹3,500 non-medical consumables deduction."
+  },
+  {
+    "id": "clm-4",
+    "claimNumber": "CLM-2026-035",
+    "clientId": "client-4",
+    "policyId": "pol-9",
+    "insurerId": "ins-3",
+    "claimType": "Reimbursement",
+    "hospitalOrProvider": "Fortis Escorts Hospital, Jaipur",
+    "incidentDate": "2026-10-12",
+    "filedDate": "2026-10-19",
+    "claimedAmount": 38200,
+    "approvedAmount": 0,
+    "settledAmount": 0,
+    "status": "Documents Pending",
+    "assignedStaffId": "staff-2",
+    "checklist": [
+      { "id": "chk-12", "label": "Original Hospital Bill", "received": true },
+      { "id": "chk-13", "label": "KYC Address Proof", "received": false },
+      { "id": "chk-14", "label": "Pathology Reports", "received": false }
+    ],
+    "followUpNotes": "Awaiting pathology reports and updated KYC from Vikram Jain."
+  },
+  {
+    "id": "clm-5",
+    "claimNumber": "CLM-2026-032",
+    "clientId": "client-7",
+    "policyId": "pol-14",
+    "insurerId": "ins-3",
+    "claimType": "Cashless",
+    "hospitalOrProvider": "Max Super Speciality Hospital, Saket",
+    "incidentDate": "2026-09-18",
+    "filedDate": "2026-09-18",
+    "claimedAmount": 215000,
+    "approvedAmount": 210000,
+    "settledAmount": 210000,
+    "status": "Settled",
+    "assignedStaffId": "staff-1",
+    "checklist": [
+      { "id": "chk-15", "label": "Pre-Authorization", "received": true },
+      { "id": "chk-16", "label": "Final Bill & Discharge", "received": true },
+      { "id": "chk-17", "label": "Insurer Settlement Letter", "received": true }
+    ],
+    "followUpNotes": "Settled directly with hospital within 4 hours of discharge."
+  },
+  {
+    "id": "clm-6",
+    "claimNumber": "CLM-2026-030",
+    "clientId": "client-8",
+    "policyId": "pol-15",
+    "insurerId": "ins-4",
+    "claimType": "Reimbursement",
+    "hospitalOrProvider": "AMRI Hospitals, Kolkata",
+    "incidentDate": "2026-10-02",
+    "filedDate": "2026-10-11",
+    "claimedAmount": 112000,
+    "approvedAmount": 0,
+    "settledAmount": 0,
+    "status": "Submitted",
+    "assignedStaffId": "staff-1",
+    "checklist": [
+      { "id": "chk-18", "label": "Claim Form Part A & B", "received": true },
+      { "id": "chk-19", "label": "Discharge Card", "received": true },
+      { "id": "chk-20", "label": "Cancelled Cheque", "received": true }
+    ],
+    "followUpNotes": "Submitted to Care Health portal; tracking ticket #CH-88120."
+  },
+  {
+    "id": "clm-7",
+    "claimNumber": "CLM-2026-028",
+    "clientId": "client-9",
+    "policyId": "pol-16",
+    "insurerId": "ins-6",
+    "claimType": "Cashless",
+    "hospitalOrProvider": "Royal Enfield Authorized Service Center, Gurugram",
+    "incidentDate": "2026-11-18",
+    "filedDate": "2026-11-19",
+    "claimedAmount": 24500,
+    "approvedAmount": 0,
+    "settledAmount": 0,
+    "status": "Form Preparation",
+    "assignedStaffId": "staff-3",
+    "checklist": [
+      { "id": "chk-21", "label": "Driving License Copy", "received": true },
+      { "id": "chk-22", "label": "RC Book Copy", "received": true },
+      { "id": "chk-23", "label": "Surveyor Damage Photos", "received": false }
+    ],
+    "followUpNotes": "Surveyor inspection booked for 24 Nov 11:00 AM."
+  },
+  {
+    "id": "clm-8",
+    "claimNumber": "CLM-2026-024",
+    "clientId": "client-13",
+    "policyId": "pol-19",
+    "insurerId": "ins-4",
+    "claimType": "Reimbursement",
+    "hospitalOrProvider": "CHL Hospital, Indore",
+    "incidentDate": "2026-08-22",
+    "filedDate": "2026-08-29",
+    "claimedAmount": 46000,
+    "approvedAmount": 0,
+    "settledAmount": 0,
+    "status": "Rejected",
+    "assignedStaffId": "staff-5",
+    "rejectionReason": "OPD diagnostic tests without 24-hour inpatient hospitalization excluded under base plan.",
+    "checklist": [
+      { "id": "chk-24", "label": "Lab Bills", "received": true },
+      { "id": "chk-25", "label": "Insurer Repudiation Letter", "received": true }
+    ],
+    "followUpNotes": "Explained policy exclusion to Prakash Verma; recommended OPD add-on at Dec renewal."
+  },
+  {
+    "id": "clm-9",
+    "claimNumber": "CLM-2026-042",
+    "clientId": "client-11",
+    "policyId": "pol-18",
+    "insurerId": "ins-1",
+    "claimType": "Cashless",
+    "hospitalOrProvider": "Cloudnine Hospital, Pune",
+    "incidentDate": "2026-09-10",
+    "filedDate": "2026-09-10",
+    "claimedAmount": 85000,
+    "approvedAmount": 75000,
+    "settledAmount": 75000,
+    "status": "Settled",
+    "assignedStaffId": "staff-4",
+    "checklist": [
+      { "id": "chk-26", "label": "Maternity Pre-Auth", "received": true },
+      { "id": "chk-27", "label": "Birth Certificate & Discharge", "received": true }
+    ],
+    "followUpNotes": "Settled up to ₹75,000 maternity sub-limit."
+  }
+]
