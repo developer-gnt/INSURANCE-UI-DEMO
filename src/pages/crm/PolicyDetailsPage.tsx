@@ -169,11 +169,11 @@ export const PolicyDetailsPage: React.FC = () => {
             </div>
             <div>
               <dt className="text-xs text-slate-500">Start Date</dt>
-              <dd className="font-medium text-[#0F223A] tabular-nums mt-0.5">{formatShortDate(policy.startDate)}</dd>
+              <dd className="font-medium text-[#0F223A] tabular-nums mt-0.5">{policy.startDate ? formatShortDate(policy.startDate) : '—'}</dd>
             </div>
             <div>
               <dt className="text-xs text-slate-500">Expiry Date</dt>
-              <dd className="font-bold text-[#0F223A] tabular-nums mt-0.5">{formatShortDate(policy.expiryDate)}</dd>
+              <dd className="font-bold text-[#0F223A] tabular-nums mt-0.5">{policy.expiryDate ? formatShortDate(policy.expiryDate) : '—'}</dd>
             </div>
             <div>
               <dt className="text-xs text-slate-500">Premium + GST</dt>

@@ -127,14 +127,14 @@ export interface PolicyPeriod {
 export interface Policy {
   id: string;
   policyNumber: string;
-  clientId: string;
+  clientId?: string;
   insurerId: string;
   productId: string;
   category: InsuranceCategory;
-  policyholderName: string;
-  coveredMembers: PolicyMemberLink[];
-  startDate: string;
-  expiryDate: string;
+  policyholderName?: string;
+  coveredMembers?: PolicyMemberLink[];
+  startDate?: string;
+  expiryDate?: string;
   premium: number;
   gstAmount: number;
   totalPremium: number;

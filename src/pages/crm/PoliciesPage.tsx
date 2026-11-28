@@ -52,12 +52,9 @@ export const PoliciesPage: React.FC = () => {
 
   const [form, setForm] = useState({
     policyNumber: '',
-    clientId: visibleClients[0]?.id || '',
     insurerId: db.insurers[0]?.id || 'ins-1',
     productId: db.products[0]?.id || 'prod-1',
     category: 'Health' as InsuranceCategory,
-    startDate: '2026-11-23',
-    expiryDate: '2027-11-22',
     premium: 25000,
     originalSumInsured: '1000000',
     deductible: '0',
@@ -140,12 +137,9 @@ export const PoliciesPage: React.FC = () => {
     setEditing(null);
     setForm({
       policyNumber: `POL-${Math.floor(23000 + Math.random() * 6000)}`,
-      clientId: visibleClients[0]?.id || '',
       insurerId: db.insurers[0]?.id || 'ins-1',
       productId: db.products[0]?.id || 'prod-1',
       category: 'Health',
-      startDate: '2026-11-23',
-      expiryDate: '2027-11-22',
       premium: 25000,
       originalSumInsured: '1000000',
       deductible: '0',
@@ -163,31 +157,27 @@ export const PoliciesPage: React.FC = () => {
     const savedOriginalSumInsured = p.originalSumInsured ?? p.sumInsured + savedDeductible;
     setForm({
       policyNumber: p.policyNumber,
-      clientId: p.clientId,
       insurerId: p.insurerId,
       productId: p.productId,
       category: p.category,
-      startDate: p.startDate,
-      expiryDate: p.expiryDate,
       premium: p.premium,
       originalSumInsured: String(savedOriginalSumInsured),
       deductible: String(savedDeductible),
       paymentFrequency: p.paymentFrequency,
       status: p.status,
       assignedStaffId: p.assignedStaffId,
-      addOnsText: p.addOns.join(', '),
+      addOnsText: (p.addOns || []).join(', '),
     });
     setModalOpen(true);
   };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.policyNumber.trim() || !form.clientId) return;
+    if (!form.policyNumber.trim()) return;
     if (hasCoverageValidationError) {
       showToast(deductibleError || sumInsuredError || 'Please fix coverage validation errors.', 'error');
       return;
     }
-    const client = visibleClients.find((c) => c.id === form.clientId);
     const gstAmount = Math.round(Number(form.premium) * 0.18);
     const totalPremium = Number(form.premium) + gstAmount;
     const addOns = form.addOnsText
@@ -198,13 +188,9 @@ export const PoliciesPage: React.FC = () => {
     if (editing) {
       updatePolicy(editing.id, {
         policyNumber: form.policyNumber,
-        clientId: form.clientId,
         insurerId: form.insurerId,
         productId: form.productId,
         category: form.category,
-        policyholderName: client?.name || editing.policyholderName,
-        startDate: form.startDate,
-        expiryDate: form.expiryDate,
         premium: Number(form.premium),
         gstAmount,
         totalPremium,
@@ -219,20 +205,10 @@ export const PoliciesPage: React.FC = () => {
     } else {
       addPolicy({
         policyNumber: form.policyNumber.trim(),
-        clientId: form.clientId,
         insurerId: form.insurerId,
         productId: form.productId,
         category: form.category,
-        policyholderName: client?.name || getClientName(form.clientId),
-        coveredMembers: [
-          {
-            memberId: form.clientId,
-            memberName: client?.name || getClientName(form.clientId),
-            role: 'Policyholder',
-          },
-        ],
-        startDate: form.startDate,
-        expiryDate: form.expiryDate,
+        coveredMembers: [],
         premium: Number(form.premium),
         gstAmount,
         totalPremium,
@@ -284,13 +260,6 @@ export const PoliciesPage: React.FC = () => {
       ),
     },
     {
-      key: 'policyholderName',
-      header: 'Policyholder',
-      sortable: true,
-      sortValue: (p) => p.policyholderName,
-      render: (p) => <span className="font-medium text-[#0F223A]">{p.policyholderName}</span>,
-    },
-    {
       key: 'insurer',
       header: 'Insurer & Product',
       render: (p) => (
@@ -315,13 +284,6 @@ export const PoliciesPage: React.FC = () => {
           </p>
         </div>
       ),
-    },
-    {
-      key: 'expiryDate',
-      header: 'Expiry Date',
-      sortable: true,
-      sortValue: (p) => p.expiryDate,
-      render: (p) => <span className="text-xs tabular-nums text-slate-700">{formatShortDate(p.expiryDate)}</span>,
     },
     {
       key: 'status',
@@ -472,16 +434,15 @@ export const PoliciesPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Policyholder Client *</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Policy Status</label>
               <select
-                required
-                value={form.clientId}
-                onChange={(e) => setForm({ ...form, clientId: e.target.value })}
-                className="w-full h-10 px-3 text-sm rounded-xl border border-slate-200 bg-white outline-none"
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value as PolicyStatus })}
+                className="w-full h-10 px-3 text-sm rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
               >
-                {visibleClients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.clientCode})
+                {POLICY_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
                   </option>
                 ))}
               </select>
@@ -527,24 +488,6 @@ export const PoliciesPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Start Date</label>
-              <input
-                type="date"
-                value={form.startDate}
-                onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-                className="w-full h-10 px-3 text-sm rounded-xl border border-slate-200 outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Expiry Date</label>
-              <input
-                type="date"
-                value={form.expiryDate}
-                onChange={(e) => setForm({ ...form, expiryDate: e.target.value })}
-                className="w-full h-10 px-3 text-sm rounded-xl border border-slate-200 outline-none"
-              />
-            </div>
-            <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Premium (₹)</label>
               <input
                 type="number"
@@ -557,20 +500,6 @@ export const PoliciesPage: React.FC = () => {
                 +18% GST ({formatINR(Math.round(form.premium * 0.18))}) = Total{' '}
                 <strong>{formatINR(Math.round(form.premium * 1.18))}</strong>
               </p>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Policy Status</label>
-              <select
-                value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value as PolicyStatus })}
-                className="w-full h-10 px-3 text-sm rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
-              >
-                {POLICY_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Deductible (₹)</label>
