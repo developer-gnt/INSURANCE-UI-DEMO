@@ -1100,6 +1100,11 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           module: 'Documents',
         }
       );
+      if (updates.status) {
+        documentService.verify(id, updates.status as string, updates.notes).catch((err) => {
+          console.warn('Backend document verify sync failed:', err);
+        });
+      }
       showToast('Document updated.');
       return true;
     },

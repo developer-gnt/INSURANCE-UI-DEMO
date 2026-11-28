@@ -17,6 +17,7 @@ import {
   FileText,
   ExternalLink,
   Loader2,
+  CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCRM } from '../../context/CRMContext';
@@ -40,6 +41,8 @@ export const ClientDetailsPage: React.FC = () => {
     getInsurerName,
     getProductName,
     getStaffName,
+    updateDocument,
+    showToast,
   } = useCRM();
 
   const isAdmin = user?.role === 'admin';
@@ -52,6 +55,32 @@ export const ClientDetailsPage: React.FC = () => {
   const [previewBlobUrl, setPreviewBlobUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
+  const [verifyingId, setVerifyingId] = useState<string | null>(null);
+
+  const handleVerifyDocument = async (docId: string) => {
+    try {
+      setVerifyingId(docId);
+      await documentService.verify(docId, 'Verified');
+      updateDocument(docId, { status: 'Verified' });
+      if (previewDoc && previewDoc.id === docId) {
+        setPreviewDoc((prev: any) => (prev ? { ...prev, status: 'Verified' } : prev));
+      }
+      showToast('Document verified successfully!', 'success');
+      if (client && related?.documents) {
+        const otherUnverified = related.documents.filter(
+          (d: any) => d.id !== docId && d.status !== 'Verified'
+        );
+        if (otherUnverified.length === 0) {
+          setFetchedClient((prev: any) => (prev ? { ...prev, kycStatus: 'Verified' } : prev));
+        }
+      }
+    } catch (err: any) {
+      console.error('Failed to verify document:', err);
+      showToast(err?.response?.data?.message || 'Failed to verify document.', 'error');
+    } finally {
+      setVerifyingId(null);
+    }
+  };
 
   useEffect(() => {
     if (!previewDoc) {
@@ -490,6 +519,21 @@ export const ClientDetailsPage: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2.5 shrink-0">
                     <StatusBadge status={doc.status} />
+                    {doc.status !== 'Verified' && (
+                      <button
+                        type="button"
+                        onClick={() => handleVerifyDocument(doc.id)}
+                        disabled={verifyingId === doc.id}
+                        className="px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                      >
+                        {verifyingId === doc.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        )}
+                        Verify
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setPreviewDoc(doc)}
@@ -638,25 +682,48 @@ export const ClientDetailsPage: React.FC = () => {
                 </div>
               </dl>
 
-              <div className="flex items-center justify-between pt-2 gap-2">
-                <a
-                  href={fileUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 transition-colors"
-                >
-                  <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
-                  Open in New Tab
-                </a>
+              <div className="flex items-center justify-between pt-2 gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <a
+                    href={fileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
+                    Open in New Tab
+                  </a>
 
-                <button
-                  type="button"
-                  onClick={() => documentService.downloadFile(previewDoc.id, previewDoc.fileName)}
-                  className="px-4 py-2 rounded-xl bg-[#0D8A7E] hover:bg-[#0A6E65] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Download Document
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => documentService.downloadFile(previewDoc.id, previewDoc.fileName)}
+                    className="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Download Document
+                  </button>
+                </div>
+
+                {previewDoc.status !== 'Verified' ? (
+                  <button
+                    type="button"
+                    onClick={() => handleVerifyDocument(previewDoc.id)}
+                    disabled={verifyingId === previewDoc.id}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer disabled:opacity-50"
+                  >
+                    {verifyingId === previewDoc.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="w-4 h-4" />
+                    )}
+                    Verify Document
+                  </button>
+                ) : (
+                  <span className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    Verified
+                  </span>
+                )}
               </div>
             </div>
           );
