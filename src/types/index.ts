@@ -98,7 +98,9 @@ export interface Product {
 
 export type PolicyStatus =
   | 'Pending Issuance'
+  | 'Issued'
   | 'Active'
+  | 'In Force'
   | 'Renewal Due'
   | 'Renewal In Progress'
   | 'Renewed'
@@ -127,22 +129,29 @@ export interface PolicyPeriod {
 export interface Policy {
   id: string;
   policyNumber: string;
-  clientId?: string;
+  clientId: string;
   insurerId: string;
   productId: string;
   category: InsuranceCategory;
-  policyholderName?: string;
-  coveredMembers?: PolicyMemberLink[];
-  startDate?: string;
-  expiryDate?: string;
+  policyholderName: string;
+  coveredMembers: PolicyMemberLink[];
+  purchaseDate?: string;
+  issueDate?: string;
+  startDate: string;
+  expiryDate: string;
   premium: number;
+  discount?: number;
   gstAmount: number;
+  taxAmount?: number;
   totalPremium: number;
+  amountPaid?: number;
+  outstandingAmount?: number;
   originalSumInsured?: number;
   deductible?: number;
   sumInsured: number;
   paymentFrequency: 'Annual' | 'Semi-Annual' | 'Quarterly' | 'Monthly';
   addOns: string[];
+  previousPolicyNumber?: string;
   status: PolicyStatus;
   assignedStaffId: string;
   endorsements: string[];

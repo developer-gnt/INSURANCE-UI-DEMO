@@ -149,19 +149,17 @@ export const PolicyDetailsPage: React.FC = () => {
               <dd className="font-semibold text-[#0F223A] mt-0.5">{getClientName(policy.clientId)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">Effective Sum Insured</dt>
+              <dt className="text-xs text-slate-500">Sum Insured</dt>
               <dd className="font-bold text-[#0D8A7E] tabular-nums mt-0.5">{formatINR(policy.sumInsured)}</dd>
-              {(policy.deductible ?? 0) > 0 && (
-                <p className="text-[11px] text-slate-500 tabular-nums mt-0.5">
-                  Original: {formatINR(policy.originalSumInsured ?? policy.sumInsured + (policy.deductible ?? 0))}
-                </p>
-              )}
             </div>
             <div>
               <dt className="text-xs text-slate-500">Deductible</dt>
               <dd className="font-semibold text-[#0F223A] tabular-nums mt-0.5">
                 {formatINR(policy.deductible ?? 0)}
               </dd>
+              <p className="text-[10px] text-slate-400 mt-0.5 leading-tight">
+                Payable before insurer coverage applies
+              </p>
             </div>
             <div>
               <dt className="text-xs text-slate-500">Assigned Advisor</dt>
@@ -169,28 +167,72 @@ export const PolicyDetailsPage: React.FC = () => {
             </div>
             <div>
               <dt className="text-xs text-slate-500">Start Date</dt>
-              <dd className="font-medium text-[#0F223A] tabular-nums mt-0.5">{policy.startDate ? formatShortDate(policy.startDate) : '—'}</dd>
+              <dd className="font-medium text-[#0F223A] tabular-nums mt-0.5">{formatShortDate(policy.startDate)}</dd>
             </div>
             <div>
               <dt className="text-xs text-slate-500">Expiry Date</dt>
-              <dd className="font-bold text-[#0F223A] tabular-nums mt-0.5">{policy.expiryDate ? formatShortDate(policy.expiryDate) : '—'}</dd>
+              <dd className="font-bold text-[#0F223A] tabular-nums mt-0.5">{formatShortDate(policy.expiryDate)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">Premium + GST</dt>
+              <dt className="text-xs text-slate-500">Base Premium + Tax</dt>
               <dd className="font-medium text-slate-700 tabular-nums mt-0.5">
-                {formatINR(policy.premium)} + {formatINR(policy.gstAmount)}
+                {formatINR(policy.premium)} + {formatINR(policy.gstAmount || policy.taxAmount || 0)}
               </dd>
+              {(policy.discount ?? 0) > 0 && (
+                <p className="text-[10px] text-emerald-600 font-medium">
+                  Discount: −{formatINR(policy.discount ?? 0)}
+                </p>
+              )}
             </div>
             <div>
-              <dt className="text-xs text-slate-500">Total Payable</dt>
+              <dt className="text-xs text-slate-500">Total Premium</dt>
               <dd className="font-bold text-[#0F223A] tabular-nums mt-0.5">{formatINR(policy.totalPremium)}</dd>
+              {(policy.outstandingAmount ?? 0) > 0 ? (
+                <p className="text-[10px] text-amber-600 font-medium">
+                  Outstanding: {formatINR(policy.outstandingAmount ?? 0)}
+                </p>
+              ) : (
+                <p className="text-[10px] text-emerald-600 font-medium">Fully Paid</p>
+              )}
             </div>
           </dl>
+
+          {(policy.purchaseDate || policy.issueDate || policy.previousPolicyNumber) && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-4 mt-4 border-t border-slate-100 text-xs">
+              {policy.purchaseDate && (
+                <div>
+                  <span className="text-slate-400">Purchase Date:</span>{' '}
+                  <span className="font-medium text-slate-700">{formatShortDate(policy.purchaseDate)}</span>
+                </div>
+              )}
+              {policy.issueDate && (
+                <div>
+                  <span className="text-slate-400">Issue Date:</span>{' '}
+                  <span className="font-medium text-slate-700">{formatShortDate(policy.issueDate)}</span>
+                </div>
+              )}
+              {policy.previousPolicyNumber && (
+                <div>
+                  <span className="text-slate-400">Prev Policy:</span>{' '}
+                  <span className="font-mono font-medium text-slate-700">{policy.previousPolicyNumber}</span>
+                </div>
+              )}
+            </div>
+          )}
 
           {(policy.addOns || []).length > 0 && (
             <div className="mt-5 pt-4 border-t border-slate-100">
               <p className="text-xs font-semibold text-slate-500 mb-2">Active Riders & Add-Ons</p>
-              <p className="text-sm text-slate-700">{(policy.addOns || []).join(' · ')}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {(policy.addOns || []).map((addon: string) => (
+                  <span
+                    key={addon}
+                    className="inline-flex items-center px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-[#0D8A7E] text-xs font-medium"
+                  >
+                    {addon}
+                  </span>
+                ))}
+              </div>
             </div>
           )}
         </div>
