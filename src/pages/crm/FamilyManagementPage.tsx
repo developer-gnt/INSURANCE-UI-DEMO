@@ -68,7 +68,7 @@ export const FamilyManagementPage: React.FC = () => {
   const getCoveredPoliciesForMember = (member: FamilyMember) =>
     visiblePolicies.filter(
       (p) =>
-        p.coveredMembers.some(
+        (p.coveredMembers || []).some(
           (cm) => cm.memberId === member.id || cm.memberName.toLowerCase() === member.name.toLowerCase()
         )
     );
@@ -126,11 +126,11 @@ export const FamilyManagementPage: React.FC = () => {
     if (!linkModalMember || !selectedPolicyId) return;
     const policy = visiblePolicies.find((p) => p.id === selectedPolicyId);
     if (!policy) return;
-    const exists = policy.coveredMembers.some((cm) => cm.memberId === linkModalMember.id);
+    const exists = (policy.coveredMembers || []).some((cm) => cm.memberId === linkModalMember.id);
     if (!exists) {
       updatePolicy(policy.id, {
         coveredMembers: [
-          ...policy.coveredMembers,
+          ...(policy.coveredMembers || []),
           { memberId: linkModalMember.id, memberName: linkModalMember.name, role: selectedLinkRole },
         ],
       });

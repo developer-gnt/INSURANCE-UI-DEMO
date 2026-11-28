@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import {
   ActivityLog,
   CRMDatabase,
@@ -20,7 +20,19 @@ import {
   SystemSettings,
   TaskItem,
 } from '../types';
-import { storageService } from '../services/storageService';
+import { storageService, buildEmptyDatabase } from '../services/storageService';
+import {
+  clientService,
+  policyService,
+  renewalService,
+  claimService,
+  catalogService,
+  documentService,
+  taskService,
+  communicationService,
+  financeService,
+  systemService,
+} from '../services';
 import { useAuth } from './AuthContext';
 import { hasPermission } from '../config/permissions';
 import { getTimestampNow } from '../utils/formatters';
@@ -108,6 +120,7 @@ interface CRMContextValue {
 
   updateSettings: (updates: Partial<SystemSettings>) => boolean;
   resetDemoData: () => boolean;
+  refreshData: () => Promise<void>;
 
   // Toasts
   toasts: ToastMessage[];
@@ -123,7 +136,7 @@ function uid(prefix: string): string {
 
 export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
-  const [db, setDb] = useState<CRMDatabase>(() => storageService.loadDatabase());
+  const [db, setDb] = useState<CRMDatabase>(() => buildEmptyDatabase());
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const showToast = useCallback((message: string, type: ToastMessage['type'] = 'success') => {
@@ -137,6 +150,60 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
+
+  // Synchronize with live backend API when authenticated
+  const refreshData = useCallback(async () => {
+    try {
+      const [
+        clientsRes,
+        familyRes,
+        policiesRes,
+        renewalsRes,
+        insurersRes,
+        productsRes,
+        claimsRes,
+        documentsRes,
+        tasksRes,
+        notificationsRes,
+        settingsRes,
+      ] = await Promise.allSettled([
+        clientService.getAll(),
+        clientService.getFamilyMembers(),
+        policyService.getAll(),
+        renewalService.getAll(),
+        catalogService.getInsurers(),
+        catalogService.getProducts(),
+        claimService.getAll(),
+        documentService.getAll(),
+        taskService.getAll(),
+        systemService.getNotifications(),
+        systemService.getSettings(),
+      ]);
+
+      setDb((prev) => ({
+        ...prev,
+        clients: clientsRes.status === 'fulfilled' && Array.isArray(clientsRes.value) ? clientsRes.value : prev.clients,
+        familyMembers: familyRes.status === 'fulfilled' && Array.isArray(familyRes.value) ? familyRes.value : prev.familyMembers,
+        policies: policiesRes.status === 'fulfilled' && Array.isArray(policiesRes.value) ? policiesRes.value : prev.policies,
+        renewals: renewalsRes.status === 'fulfilled' && Array.isArray(renewalsRes.value) ? renewalsRes.value : prev.renewals,
+        insurers: insurersRes.status === 'fulfilled' && Array.isArray(insurersRes.value) ? insurersRes.value : prev.insurers,
+        products: productsRes.status === 'fulfilled' && Array.isArray(productsRes.value) ? productsRes.value : prev.products,
+        claims: claimsRes.status === 'fulfilled' && Array.isArray(claimsRes.value) ? claimsRes.value : prev.claims,
+        documents: documentsRes.status === 'fulfilled' && Array.isArray(documentsRes.value) ? documentsRes.value : prev.documents,
+        tasks: tasksRes.status === 'fulfilled' && Array.isArray(tasksRes.value) ? tasksRes.value : prev.tasks,
+        notifications: notificationsRes.status === 'fulfilled' && Array.isArray(notificationsRes.value) ? notificationsRes.value : prev.notifications,
+        settings: settingsRes.status === 'fulfilled' && settingsRes.value ? { ...prev.settings, ...settingsRes.value } : prev.settings,
+      }));
+    } catch (err) {
+      console.warn('Backend sync failed:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    const token = localStorage.getItem('insadv_auth_token');
+    if (!token) return;
+    refreshData();
+  }, [user, refreshData]);
 
   const commitDb = useCallback(
     (updater: (prev: CRMDatabase) => CRMDatabase, activity?: Omit<ActivityLog, 'id' | 'timestamp' | 'relativeTime' | 'actorName' | 'actorRole' | 'actorStaffId'>) => {
@@ -313,8 +380,11 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const canAccessClient = useCallback(
-    (clientId: string) => visibleClients.some((c) => c.id === clientId),
-    [visibleClients]
+    (clientId: string) => {
+      if (user?.role === 'admin') return true;
+      return visibleClients.some((c) => c.id === clientId);
+    },
+    [user?.role, visibleClients]
   );
 
   const canAccessPolicy = useCallback(
@@ -347,6 +417,40 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           module: 'Clients',
         }
       );
+      // Sync with live backend API
+      clientService
+        .create(newClient)
+        .then((savedClient) => {
+          if (savedClient && savedClient.id) {
+            setDb((prev) => ({
+              ...prev,
+              clients: prev.clients.map((c) =>
+                c.id === newClient.id
+                  ? {
+                      ...c,
+                      id: savedClient.id,
+                      clientCode: savedClient.clientCode || c.clientCode,
+                      familyGroupId: savedClient.familyGroupId || c.familyGroupId,
+                    }
+                  : c
+              ),
+              familyMembers: prev.familyMembers.map((fm) =>
+                fm.primaryClientId === newClient.id
+                  ? { ...fm, primaryClientId: savedClient.id, familyGroupId: savedClient.familyGroupId || fm.familyGroupId }
+                  : fm
+              ),
+              documents: prev.documents.map((d) =>
+                d.clientId === newClient.id ? { ...d, clientId: savedClient.id } : d
+              ),
+              policies: prev.policies.map((p) =>
+                p.clientId === newClient.id ? { ...p, clientId: savedClient.id } : p
+              ),
+            }));
+          }
+        })
+        .catch((err) => {
+          console.warn('Backend sync for client creation deferred:', err.message);
+        });
       showToast(`Client ${newClient.name} created successfully.`);
       return newClient;
     },
@@ -392,6 +496,10 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           module: 'Clients',
         }
       );
+      // Sync with live backend API
+      clientService.update(id, filteredUpdates).catch((err) => {
+        console.warn('Backend sync for client update deferred:', err.message);
+      });
       showToast('Client details updated.');
       return true;
     },
@@ -416,6 +524,10 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           module: 'Clients',
         }
       );
+      // Sync with live backend API
+      clientService.delete(id).catch((err) => {
+        console.warn('Backend sync for client deletion deferred:', err.message);
+      });
       showToast(`Client ${targetName} removed.`, 'info');
       return true;
     },
@@ -424,7 +536,12 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addFamilyMember = useCallback(
     (payload: Omit<FamilyMember, 'id' | 'createdAt'>) => {
-      if (!hasPermission(user?.role, 'family:manage') || !canAccessClient(payload.primaryClientId)) {
+      const canAccess =
+        user?.role === 'admin' ||
+        canAccessClient(payload.primaryClientId) ||
+        db.clients.some((c) => c.id === payload.primaryClientId);
+
+      if (!hasPermission(user?.role, 'family:manage') || !canAccess) {
         showToast('Permission denied: cannot add family member.', 'error');
         return null;
       }
@@ -442,10 +559,17 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           module: 'Clients',
         }
       );
+      // Sync with live backend API if primaryClientId is a valid UUID
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(member.primaryClientId);
+      if (isUuid) {
+        clientService.addFamilyMember(member).catch((err) => {
+          console.warn('Backend sync for family member deferred:', err.message);
+        });
+      }
       showToast(`Added ${member.name} to family records.`);
       return member;
     },
-    [user, canAccessClient, getClientName, commitDb, showToast]
+    [user, canAccessClient, db.clients, getClientName, commitDb, showToast]
   );
 
   const updateFamilyMember = useCallback(
@@ -506,8 +630,8 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         whatsappNumber: member.phone || primary?.whatsappNumber || '+91 98000 00000',
         dob: member.dob,
         gender: member.gender,
-        panNumber: 'PENDING-KYC',
-        aadhaarMasked: 'XXXX-XXXX-0000',
+        panNumber: '',
+        aadhaarMasked: '',
         address: primary?.address || '',
         city: primary?.city || 'Mumbai',
         state: primary?.state || 'Maharashtra',
@@ -564,6 +688,10 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           module: 'Policies',
         }
       );
+      // Sync with live backend API
+      policyService.create(newPolicy).catch((err) => {
+        console.warn('Backend sync for policy creation deferred:', err.message);
+      });
       showToast(`Policy ${newPolicy.policyNumber} saved.`);
       return newPolicy;
     },
@@ -589,6 +717,10 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           module: 'Policies',
         }
       );
+      // Sync with live backend API
+      policyService.update(id, updates).catch((err) => {
+        console.warn('Backend sync for policy update deferred:', err.message);
+      });
       showToast('Policy updated successfully.');
       return true;
     },
@@ -610,6 +742,10 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           module: 'Policies',
         }
       );
+      // Sync with live backend API
+      policyService.delete(id).catch((err) => {
+        console.warn('Backend sync for policy deletion deferred:', err.message);
+      });
       showToast('Policy removed.', 'info');
       return true;
     },
@@ -680,6 +816,16 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           module: 'Renewals',
         }
       );
+      // Sync with live backend API
+      renewalService
+        .complete(renewalId, {
+          newExpiryDate,
+          updatedPremium: newPremium,
+          notes,
+        })
+        .catch((err) => {
+          console.warn('Backend sync for renewal completion deferred:', err.message);
+        });
       showToast(`Policy ${policy.policyNumber} renewed. Prior period preserved in history.`);
       return true;
     },
@@ -796,6 +942,10 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           module: 'Claims',
         }
       );
+      // Sync with live backend API
+      claimService.create(newClaim).catch((err) => {
+        console.warn('Backend sync for claim creation deferred:', err.message);
+      });
       showToast(`Claim ${newClaim.claimNumber} created.`);
       return newClaim;
     },
@@ -821,6 +971,10 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           module: 'Claims',
         }
       );
+      // Sync with live backend API
+      claimService.update(id, updates).catch((err) => {
+        console.warn('Backend sync for claim update deferred:', err.message);
+      });
       showToast('Claim updated.');
       return true;
     },
@@ -1082,6 +1236,10 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           module: 'Tasks',
         }
       );
+      // Sync with live backend API
+      taskService.create(task).catch((err) => {
+        console.warn('Backend sync for task creation deferred:', err.message);
+      });
       showToast('Task created.');
       return task;
     },
@@ -1107,6 +1265,10 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           module: 'Tasks',
         }
       );
+      // Sync with live backend API
+      taskService.update(id, updates).catch((err) => {
+        console.warn('Backend sync for task update deferred:', err.message);
+      });
       showToast(updates.status === 'Completed' ? 'Task marked as completed.' : 'Task updated.');
       return true;
     },
@@ -1120,6 +1282,10 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return false;
       }
       commitDb((prev) => ({ ...prev, tasks: prev.tasks.filter((t) => t.id !== id) }));
+      // Sync with live backend API
+      taskService.delete(id).catch((err) => {
+        console.warn('Backend sync for task deletion deferred:', err.message);
+      });
       showToast('Task removed.', 'info');
       return true;
     },
@@ -1243,6 +1409,9 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev,
         notifications: prev.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
       }));
+      systemService.markNotificationRead(id).catch((err) => {
+        console.warn('Backend markNotificationRead deferred:', err.message);
+      });
     },
     [commitDb]
   );
@@ -1272,6 +1441,9 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           module: 'Settings',
         }
       );
+      systemService.updateSettings(updates).catch((err) => {
+        console.warn('Backend updateSettings deferred:', err.message);
+      });
       showToast('Settings saved.');
       return true;
     },
@@ -1280,12 +1452,15 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const resetDemoData = useCallback(() => {
     if (!hasPermission(user?.role, 'settings:manage')) {
-      showToast('Permission denied: only Admins can reset demo data.', 'error');
+      showToast('Permission denied: only Admins can sync data.', 'error');
       return false;
     }
-    const fresh = storageService.resetDatabase();
-    setDb(fresh);
-    showToast('Demo data restored to original JSON seed state.', 'info');
+    clientService.getAll().then((clients) => {
+      setDb((prev) => ({ ...prev, clients }));
+      showToast('Data refreshed from PostgreSQL backend.', 'info');
+    }).catch(() => {
+      showToast('Could not refresh from backend.', 'error');
+    });
     return true;
   }, [user, showToast]);
 
@@ -1349,6 +1524,7 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         markAllNotificationsRead,
         updateSettings,
         resetDemoData,
+        refreshData,
         toasts,
         showToast,
         dismissToast,

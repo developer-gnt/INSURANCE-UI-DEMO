@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Shield, UsersRound, History, FolderOpen, FileText, Plus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCRM } from '../../context/CRMContext';
+import { policyService } from '../../services/policyService';
 import { PageHeader, StatusBadge, EmptyState } from '../../components/common/UIPrimitives';
 import { AccessDeniedPage } from '../shared/AccessDeniedPage';
 import { formatINR, formatShortDate } from '../../utils/formatters';
@@ -36,9 +37,38 @@ export const PolicyDetailsPage: React.FC = () => {
     id && canAccessPolicy(id) ? id : visiblePolicies[0]?.id || ''
   );
   const [endorsementInput, setEndorsementInput] = useState('');
+  const [fetchedPolicy, setFetchedPolicy] = useState<any | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const activeId = id && canAccessPolicy(id) ? id : selectedId;
-  const policy = visiblePolicies.find((p) => p.id === activeId) || visiblePolicies[0];
+  useEffect(() => {
+    if (id) {
+      setLoading(true);
+      policyService
+        .getById(id)
+        .then((p) => {
+          if (p) setFetchedPolicy(p);
+        })
+        .catch(console.error)
+        .finally(() => setLoading(false));
+    }
+  }, [id]);
+
+  useEffect(() => {
+    if (!selectedId && visiblePolicies.length > 0) {
+      setSelectedId(visiblePolicies[0].id);
+    }
+  }, [selectedId, visiblePolicies]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[300px]">
+        <div className="w-8 h-8 border-3 border-[#0D8A7E] border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  const activeId = id && canAccessPolicy(id) ? id : (selectedId || visiblePolicies[0]?.id || '');
+  const policy = (id && fetchedPolicy) || visiblePolicies.find((p) => p.id === activeId) || visiblePolicies[0] || fetchedPolicy;
 
   if (!policy) {
     return (
@@ -50,14 +80,14 @@ export const PolicyDetailsPage: React.FC = () => {
     );
   }
 
-  const relatedDocs = db.documents.filter((d) => d.policyId === policy.id);
-  const relatedRenewals = db.renewals.filter((r) => r.policyId === policy.id);
+  const relatedDocs = (db.documents || []).filter((d) => d.policyId === policy.id);
+  const relatedRenewals = (db.renewals || []).filter((r) => r.policyId === policy.id);
 
   const handleAddEndorsement = (e: React.FormEvent) => {
     e.preventDefault();
     if (!endorsementInput.trim()) return;
     const stamped = `${new Date().toISOString().slice(0, 10)}: ${endorsementInput.trim()}`;
-    updatePolicy(policy.id, { endorsements: [stamped, ...policy.endorsements] });
+    updatePolicy(policy.id, { endorsements: [stamped, ...(policy.endorsements || [])] });
     setEndorsementInput('');
   };
 
@@ -157,10 +187,10 @@ export const PolicyDetailsPage: React.FC = () => {
             </div>
           </dl>
 
-          {policy.addOns.length > 0 && (
+          {(policy.addOns || []).length > 0 && (
             <div className="mt-5 pt-4 border-t border-slate-100">
               <p className="text-xs font-semibold text-slate-500 mb-2">Active Riders & Add-Ons</p>
-              <p className="text-sm text-slate-700">{policy.addOns.join(' · ')}</p>
+              <p className="text-sm text-slate-700">{(policy.addOns || []).join(' · ')}</p>
             </div>
           )}
         </div>
@@ -169,10 +199,10 @@ export const PolicyDetailsPage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200/80 p-6">
           <h3 className="text-sm font-bold text-[#0F223A] flex items-center gap-2 mb-4">
             <UsersRound className="w-4 h-4 text-[#0D8A7E]" />
-            Covered Members ({policy.coveredMembers.length})
+            Covered Members ({(policy.coveredMembers || []).length})
           </h3>
           <div className="space-y-2.5">
-            {policy.coveredMembers.map((m, idx) => (
+            {(policy.coveredMembers || []).map((m: any, idx: number) => (
               <div
                 key={`${m.memberId}-${idx}`}
                 className="flex items-center justify-between p-3 rounded-xl bg-[#F8FAFC] border border-slate-100"
@@ -191,19 +221,19 @@ export const PolicyDetailsPage: React.FC = () => {
           <div className="mb-4">
             <h3 className="text-sm font-bold text-[#0F223A] flex items-center gap-2">
               <History className="w-4 h-4 text-[#0D8A7E]" />
-              Historical Policy Periods ({policy.periodHistory.length})
+              Historical Policy Periods ({(policy.periodHistory || []).length})
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Prior policy periods are preserved automatically whenever a renewal is completed.
             </p>
           </div>
-          {policy.periodHistory.length === 0 ? (
+          {(policy.periodHistory || []).length === 0 ? (
             <p className="text-sm text-slate-500 py-4">
               Initial policy term active. Completing a renewal will archive the current term here.
             </p>
           ) : (
             <div className="space-y-3">
-              {policy.periodHistory.map((per) => (
+              {(policy.periodHistory || []).map((per: any) => (
                 <div key={per.periodId} className="p-4 rounded-xl border border-slate-200/80 bg-[#FAFBFD]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-xs font-bold text-[#0F223A]">{per.policyNumber}</span>
@@ -243,11 +273,11 @@ export const PolicyDetailsPage: React.FC = () => {
                 Log
               </button>
             </form>
-            {policy.endorsements.length === 0 ? (
+            {(policy.endorsements || []).length === 0 ? (
               <p className="text-xs text-slate-500">No endorsements recorded.</p>
             ) : (
               <ul className="space-y-2 text-xs text-slate-700">
-                {policy.endorsements.map((end, i) => (
+                {(policy.endorsements || []).map((end: any, i: number) => (
                   <li key={i} className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
                     {end}
                   </li>

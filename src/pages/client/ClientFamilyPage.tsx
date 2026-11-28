@@ -11,7 +11,7 @@ export const ClientFamilyPage: React.FC = () => {
 
   const getPoliciesCoveringMember = (memberId: string, memberName: string) => {
     return visiblePolicies.filter((policy) =>
-      policy.coveredMembers.some(
+      (policy.coveredMembers || []).some(
         (cm) => cm.memberId === memberId || cm.memberName.toLowerCase() === memberName.toLowerCase()
       )
     );
@@ -106,7 +106,7 @@ export const ClientFamilyPage: React.FC = () => {
                     ) : (
                       <div className="space-y-2">
                         {linkedPolicies.map((pol) => {
-                          const roleLink = pol.coveredMembers.find(
+                          const roleLink = (pol.coveredMembers || []).find(
                             (cm) =>
                               cm.memberId === member.id ||
                               cm.memberName.toLowerCase() === member.name.toLowerCase()

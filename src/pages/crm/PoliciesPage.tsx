@@ -279,7 +279,7 @@ export const PoliciesPage: React.FC = () => {
       render: (p) => (
         <div>
           <p className="font-mono font-bold text-[#0F223A]">{p.policyNumber}</p>
-          <p className="text-xs text-slate-500">{p.category} · {p.coveredMembers.length} covered</p>
+          <p className="text-xs text-slate-500">{p.category} · {(p.coveredMembers || []).length} covered</p>
         </div>
       ),
     },

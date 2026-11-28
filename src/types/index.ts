@@ -28,7 +28,8 @@ export interface Client {
   dob: string;
   gender: 'Male' | 'Female' | 'Other';
   panNumber: string;
-  aadhaarMasked: string;
+  aadhaarMasked?: string;
+  aadhaarNumber?: string;
   address: string;
   city: string;
   state: string;
@@ -43,7 +44,7 @@ export interface Client {
   createdAt: string;
 }
 
-export type FamilyRelation = 'Self' | 'Spouse' | 'Son' | 'Daughter' | 'Father' | 'Mother' | 'Sibling' | 'Other';
+export type FamilyRelation = 'Self' | 'Spouse' | 'Son' | 'Daughter' | 'Father' | 'Mother' | 'Brother' | 'Sister' | 'Sibling' | 'Other';
 
 export interface FamilyMember {
   id: string;

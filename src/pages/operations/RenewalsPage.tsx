@@ -879,9 +879,9 @@ export const RenewalsPage: React.FC = () => {
 
                 <div>
                   <p className="text-xs font-semibold text-slate-500 mb-1.5">Selected Add-ons</p>
-                  {viewDetails.policy && viewDetails.policy.addOns.length > 0 ? (
+                  {viewDetails.policy && (viewDetails.policy.addOns || []).length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
-                      {viewDetails.policy.addOns.map((addon) => (
+                      {(viewDetails.policy.addOns || []).map((addon) => (
                         <span
                           key={addon}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-xs font-medium"
@@ -896,13 +896,13 @@ export const RenewalsPage: React.FC = () => {
                   )}
                 </div>
 
-                {viewDetails.policy && viewDetails.policy.coveredMembers.length > 0 && (
+                {viewDetails.policy && (viewDetails.policy.coveredMembers || []).length > 0 && (
                   <div className="pt-2 border-t border-slate-100">
                     <p className="text-xs font-semibold text-slate-500 mb-1.5">
-                      Covered Members ({viewDetails.policy.coveredMembers.length})
+                      Covered Members ({(viewDetails.policy.coveredMembers || []).length})
                     </p>
                     <div className="flex flex-wrap gap-1.5">
-                      {viewDetails.policy.coveredMembers.map((cm, idx) => (
+                      {(viewDetails.policy.coveredMembers || []).map((cm, idx) => (
                         <span
                           key={`${cm.memberId}-${idx}`}
                           className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium"
@@ -937,12 +937,12 @@ export const RenewalsPage: React.FC = () => {
                   <span className="w-7 h-7 rounded-lg bg-slate-100 text-[#0D8A7E] flex items-center justify-center">
                     <History className="w-4 h-4" />
                   </span>
-                  Previous Renewal History ({viewDetails.policy?.periodHistory.length ?? 0})
+                  Previous Renewal History ({(viewDetails.policy?.periodHistory || []).length})
                 </h3>
 
-                {viewDetails.policy && viewDetails.policy.periodHistory.length > 0 ? (
+                {viewDetails.policy && (viewDetails.policy.periodHistory || []).length > 0 ? (
                   <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
-                    {viewDetails.policy.periodHistory.map((per) => (
+                    {(viewDetails.policy.periodHistory || []).map((per) => (
                       <div
                         key={per.periodId}
                         className="p-3 rounded-xl bg-[#FAFBFD] border border-slate-200/80 text-xs"

@@ -47,11 +47,11 @@ export const ClientPoliciesPage: React.FC = () => {
       `Original Sum Insured: ${formatINR(policy.originalSumInsured ?? policy.sumInsured + (policy.deductible ?? 0))}`,
       `Deductible: ${formatINR(policy.deductible ?? 0)}`,
       `Effective Sum Insured: ${formatINR(policy.sumInsured)}`,
-      `Premium: ${formatINR(policy.premium)}`,
-      `GST: ${formatINR(policy.gstAmount)}`,
-      `Total Premium: ${formatINR(policy.totalPremium)}`,
-      `Covered Members: ${policy.coveredMembers.map((m) => `${m.memberName} (${m.role})`).join(', ')}`,
-      `Add-Ons: ${policy.addOns.join(', ') || 'None'}`,
+      `Premium: ${formatINR(Number(policy.premium || 0))}`,
+      `GST: ${formatINR(Number(policy.gstAmount || 0))}`,
+      `Total Premium: ${formatINR(Number(policy.totalPremium || 0))}`,
+      `Covered Members: ${(policy.coveredMembers || []).map((m) => `${m.memberName} (${m.role})`).join(', ')}`,
+      `Add-Ons: ${(policy.addOns || []).join(', ') || 'None'}`,
     ].join('\n');
 
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8;' });
@@ -177,7 +177,7 @@ export const ClientPoliciesPage: React.FC = () => {
                   <div className="flex items-center gap-2 text-xs text-slate-600 flex-wrap">
                     <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span className="text-slate-500">Covered:</span>
-                    {policy.coveredMembers.map((cm) => (
+                    {(policy.coveredMembers || []).map((cm) => (
                       <span
                         key={`${policy.id}-${cm.memberId}-${cm.memberName}`}
                         className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium"
@@ -249,11 +249,11 @@ export const ClientPoliciesPage: React.FC = () => {
               </div>
             </div>
 
-            {selectedPolicy.addOns.length > 0 && (
+            {(selectedPolicy.addOns || []).length > 0 && (
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">Included Add-Ons</h4>
                 <div className="flex flex-wrap gap-2">
-                  {selectedPolicy.addOns.map((addon) => (
+                  {(selectedPolicy.addOns || []).map((addon) => (
                     <span
                       key={addon}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-medium"
@@ -270,15 +270,15 @@ export const ClientPoliciesPage: React.FC = () => {
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" />
-                Historical Policy Periods ({selectedPolicy.periodHistory.length})
+                Historical Policy Periods ({(selectedPolicy.periodHistory || []).length})
               </h4>
-              {selectedPolicy.periodHistory.length === 0 ? (
+              {(selectedPolicy.periodHistory || []).length === 0 ? (
                 <p className="text-xs text-slate-500 bg-slate-50 rounded-xl p-3">
                   This is the first recorded term for this policy. Past periods are automatically archived here upon renewal.
                 </p>
               ) : (
                 <div className="space-y-2">
-                  {selectedPolicy.periodHistory.map((per) => (
+                  {(selectedPolicy.periodHistory || []).map((per) => (
                     <div key={per.periodId} className="p-3 rounded-xl border border-slate-200/80 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
                         <p className="font-semibold text-[#0F223A]">

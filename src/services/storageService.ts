@@ -1,112 +1,74 @@
 import { CRMDatabase } from '../types';
-import usersSeed from '../data/users.json';
-import clientsSeed from '../data/clients.json';
-import familyMembersSeed from '../data/familyMembers.json';
-import insurersSeed from '../data/insurers.json';
-import productsSeed from '../data/products.json';
-import policiesSeed from '../data/policies.json';
-import renewalsSeed from '../data/renewals.json';
-import renewalComparisonsSeed from '../data/renewalComparisons.json';
-import claimsSeed from '../data/claims.json';
-import documentsSeed from '../data/documents.json';
-import staffSeed from '../data/staff.json';
-import tasksSeed from '../data/tasks.json';
-import communicationsSeed from '../data/communications.json';
-import commissionsSeed from '../data/commissions.json';
-import expensesSeed from '../data/expenses.json';
-import notificationsSeed from '../data/notifications.json';
-import activitiesSeed from '../data/activities.json';
-import settingsSeed from '../data/settings.json';
 
 /**
- * PERN-Ready Prototype Data Service
- * ---------------------------------
- * Currently persists CRM state to browser localStorage seeded from JSON modules.
- * Designed as an isolated repository boundary so each operation can later be
- * swapped to Express.js REST API endpoints backed by PostgreSQL without
- * redesigning React pages or components.
+ * CRM Storage Service
+ * -------------------
+ * Manages user session identifiers and client-side persistence.
+ * All core domain entities (Clients, Policies, Renewals, Insurers, etc.)
+ * are fetched dynamically and synchronized exclusively with the NestJS / PostgreSQL backend.
  */
 
-const DB_STORAGE_KEY = 'insadv_crm_db_v1';
 const SESSION_STORAGE_KEY = 'insadv_crm_session_v1';
 
-export function buildSeedDatabase(): CRMDatabase {
-  return JSON.parse(
-    JSON.stringify({
-      users: usersSeed,
-      clients: clientsSeed,
-      familyMembers: familyMembersSeed,
-      insurers: insurersSeed,
-      products: productsSeed,
-      policies: policiesSeed,
-      renewals: renewalsSeed,
-      renewalComparisons: renewalComparisonsSeed,
-      claims: claimsSeed,
-      documents: documentsSeed,
-      staff: staffSeed,
-      tasks: tasksSeed,
-      communications: communicationsSeed,
-      commissions: commissionsSeed,
-      expenses: expensesSeed,
-      notifications: notificationsSeed,
-      activities: activitiesSeed,
-      settings: settingsSeed,
-    })
-  ) as CRMDatabase;
+export function buildEmptyDatabase(): CRMDatabase {
+  return {
+    users: [],
+    clients: [],
+    familyMembers: [],
+    insurers: [],
+    products: [],
+    policies: [],
+    renewals: [],
+    renewalComparisons: [],
+    claims: [],
+    documents: [],
+    staff: [],
+    tasks: [],
+    communications: [],
+    commissions: [],
+    expenses: [],
+    notifications: [],
+    activities: [],
+    settings: {
+      businessName: 'Sharma & Associates Insurance Advisory',
+      advisorLicenseNo: 'IRDAI-ARN-2026-9901',
+      email: 'advisory@insadv.in',
+      phone: '+91 98200 12345',
+      address: 'Suite 502, Nariman Point, Mumbai 400021',
+      defaultLanguage: 'English',
+      reminderScheduleDays: [60, 30, 15, 7, 3, 0],
+      whatsappSimulatedEnabled: true,
+      emailRemindersSimulatedEnabled: true,
+      notifyOnOverdueRenewals: true,
+      notifyOnClaimUpdate: true,
+      notifyOnDocumentUpload: true,
+      clientPortalPreviewEnabled: true,
+    },
+  };
 }
 
 export const storageService = {
   loadDatabase(): CRMDatabase {
+    // Purge legacy mock data cache from localStorage so it never contaminates real backend data
     try {
-      const raw = localStorage.getItem(DB_STORAGE_KEY);
-      if (!raw) {
-        const seed = buildSeedDatabase();
-        localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(seed));
-        return seed;
-      }
-      const parsed = JSON.parse(raw) as Partial<CRMDatabase>;
-      const seed = buildSeedDatabase();
-      // Merge with seed keys so upgrades never break missing tables
-      const merged: CRMDatabase = {
-        ...seed,
-        ...parsed,
-      };
-      // Migrate legacy 'Overdue' status/labels cached in localStorage to 'Grace'
-      merged.renewals = (merged.renewals || []).map((r) =>
-        (r.status as string) === 'Overdue' ? { ...r, status: 'Grace' } : r
-      );
-      merged.notifications = (merged.notifications || []).map((n) =>
-        /overdue/i.test(n.title)
-          ? { ...n, title: n.title.replace(/overdue/gi, 'Grace') }
-          : n
-      );
-      merged.communications = (merged.communications || []).map((c) =>
-        /overdue/i.test(c.subject)
-          ? { ...c, subject: c.subject.replace(/Overdue\s+Grace\s+Period/gi, 'Grace Period').replace(/overdue/gi, 'Grace') }
-          : c
-      );
-      return merged;
+      localStorage.removeItem('insadv_crm_db_v1');
     } catch {
-      return buildSeedDatabase();
+      // ignore
     }
+    return buildEmptyDatabase();
   },
 
-  saveDatabase(db: CRMDatabase): void {
-    try {
-      localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(db));
-    } catch (err) {
-      console.error('Failed to persist CRM database to localStorage:', err);
-    }
+  saveDatabase(_db: CRMDatabase): void {
+    // No-op: Data is directly managed and synchronized with the PostgreSQL backend
   },
 
   resetDatabase(): CRMDatabase {
-    const seed = buildSeedDatabase();
     try {
-      localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(seed));
+      localStorage.removeItem('insadv_crm_db_v1');
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
-    return seed;
+    return buildEmptyDatabase();
   },
 
   loadSessionUserId(): string | null {
@@ -127,7 +89,7 @@ export const storageService = {
         localStorage.removeItem(SESSION_STORAGE_KEY);
       }
     } catch {
-      // ignore storage errors
+      // ignore
     }
   },
 
@@ -135,6 +97,7 @@ export const storageService = {
     try {
       localStorage.removeItem(SESSION_STORAGE_KEY);
       sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      localStorage.removeItem('insadv_auth_token');
     } catch {
       // ignore
     }
