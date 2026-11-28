@@ -82,18 +82,58 @@ export type InsuranceCategory = 'Health' | 'Life' | 'Motor' | 'Other';
 
 export interface Product {
   id: string;
+  // Section 1: Basic Product Information
   insurerId: string;
   name: string;
+  productCode?: string;
   category: InsuranceCategory;
   subCategory: string;
+  productType?: string;
+  productVersion?: string;
   description: string;
-  keyBenefits: string[];
+  status: 'Active' | 'Inactive' | 'Discontinued';
+
+  // Section 2: Coverage Configuration
+  minSumInsured?: number;
+  maxSumInsured?: number;
+  availableSumInsuredOptions?: (number | string)[];
+  coverageDetails?: string;
+  policyTermOptions?: string[];
+  waitingPeriod?: string;
+  pedWaitingPeriod?: string;
+  roomRentLimit?: string;
+  coPayment?: string;
   exclusions: string[];
-  deductibleInfo: string;
-  coPayInfo: string;
+
+  // Section 3: Eligibility Configuration
+  minEntryAge?: number;
+  maxEntryAge?: number;
+  minMembers?: number;
+  maxMembers?: number;
+  allowedRelationships?: string[];
+  medicalExamRequired?: string;
+  preExistingRules?: string;
+
+  // Section 4: Pricing & Commercials
+  minPremium?: number;
+  defaultTaxRate?: number;
   commissionRateNew: number;
   commissionRateRenewal: number;
-  status: 'Active' | 'Discontinued';
+
+  // Section 5: Benefits & Add-ons
+  keyBenefits: string[];
+  availableAddOns?: string[];
+  deductibleInfo: string;
+  coPayInfo: string;
+
+  // Section 6: Documents & Other Information
+  productBrochureUrl?: string;
+  policyWordingUrl?: string;
+  benefitIllustrationUrl?: string;
+  termsAndConditions?: string;
+  officialProductUrl?: string;
+  effectiveFrom?: string;
+  effectiveTo?: string;
 }
 
 export type PolicyStatus =

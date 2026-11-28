@@ -92,8 +92,8 @@ interface CRMContextValue {
   addInsurer: (payload: Omit<Insurer, 'id'>) => Insurer | null;
   updateInsurer: (id: string, updates: Partial<Insurer>) => boolean;
 
-  addProduct: (payload: Omit<Product, 'id'>) => Product | null;
-  updateProduct: (id: string, updates: Partial<Product>) => boolean;
+  addProduct: (payload: Omit<Product, 'id'>) => Promise<Product | null> | Product | null;
+  updateProduct: (id: string, updates: Partial<Product>) => Promise<boolean> | boolean;
 
   addDocument: (payload: Omit<DocumentRecord, 'id' | 'uploadedAt'>) => DocumentRecord | null;
   updateDocument: (id: string, updates: Partial<DocumentRecord>) => boolean;
@@ -1019,31 +1019,52 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const addProduct = useCallback(
-    (payload: Omit<Product, 'id'>) => {
+    async (payload: Omit<Product, 'id'>) => {
       if (!hasPermission(user?.role, 'products:manage')) {
         showToast('Permission denied: Admin access required.', 'error');
         return null;
       }
-      const item: Product = { ...payload, id: uid('prod') };
-      commitDb(
-        (prev) => ({ ...prev, products: [item, ...prev.products] }),
-        {
-          title: 'Product added',
-          description: `Added insurance product ${item.name} (${item.category})`,
-          module: 'Policies',
-        }
-      );
-      showToast(`Product ${item.name} added.`);
-      return item;
+      try {
+        const created = await catalogService.createProduct(payload);
+        const item: Product = { ...payload, ...created, id: created?.id || uid('prod') };
+        commitDb(
+          (prev) => ({ ...prev, products: [item, ...prev.products] }),
+          {
+            title: 'Product added',
+            description: `Added insurance product ${item.name} (${item.category})`,
+            module: 'Policies',
+          }
+        );
+        showToast(`Product ${item.name} added.`);
+        return item;
+      } catch (err: any) {
+        // Fallback to local state if backend call fails
+        const item: Product = { ...payload, id: uid('prod') };
+        commitDb(
+          (prev) => ({ ...prev, products: [item, ...prev.products] }),
+          {
+            title: 'Product added',
+            description: `Added insurance product ${item.name} (${item.category})`,
+            module: 'Policies',
+          }
+        );
+        showToast(`Product ${item.name} saved locally.`);
+        return item;
+      }
     },
     [user, commitDb, showToast]
   );
 
   const updateProduct = useCallback(
-    (id: string, updates: Partial<Product>) => {
+    async (id: string, updates: Partial<Product>) => {
       if (!hasPermission(user?.role, 'products:manage')) {
         showToast('Permission denied.', 'error');
         return false;
+      }
+      try {
+        await catalogService.updateProduct(id, updates);
+      } catch (err) {
+        console.warn('Backend update failed, updating local state', err);
       }
       commitDb((prev) => ({
         ...prev,

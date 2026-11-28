@@ -668,10 +668,15 @@ export const PoliciesPage: React.FC = () => {
                   value={form.productId}
                   onChange={(e) => {
                     const prod = db.products.find((pr) => pr.id === e.target.value);
+                    const defaultSI =
+                      prod?.availableSumInsuredOptions && prod.availableSumInsuredOptions.length > 0
+                        ? Number(prod.availableSumInsuredOptions[0])
+                        : form.sumInsured;
                     setForm({
                       ...form,
                       productId: e.target.value,
                       category: prod?.category || form.category,
+                      sumInsured: defaultSI || form.sumInsured,
                     });
                   }}
                   className="w-full h-10 px-3 text-sm rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
@@ -869,6 +874,31 @@ export const PoliciesPage: React.FC = () => {
                   placeholder="e.g. 1000000"
                   className="w-full h-10 px-3 text-sm tabular-nums rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
                 />
+                {(() => {
+                  const selProd = db.products.find((p) => p.id === form.productId);
+                  if (selProd?.availableSumInsuredOptions && selProd.availableSumInsuredOptions.length > 0) {
+                    return (
+                      <div className="flex flex-wrap gap-1 mt-1.5 items-center">
+                        <span className="text-[10px] text-slate-500 font-medium">Product Slabs:</span>
+                        {selProd.availableSumInsuredOptions.map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => setForm({ ...form, sumInsured: Number(opt) })}
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border transition-colors cursor-pointer ${
+                              form.sumInsured === Number(opt)
+                                ? 'bg-[#0D8A7E] text-white border-[#0D8A7E]'
+                                : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                            }`}
+                          >
+                            ₹{(Number(opt) / 100000).toFixed(0)}L
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
               </div>
 
               <div>
