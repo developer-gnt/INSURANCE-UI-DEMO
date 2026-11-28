@@ -1035,9 +1035,10 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             module: 'Policies',
           }
         );
-        showToast(`Product ${item.name} added.`);
+        showToast(`Product ${item.name} added to database.`);
         return item;
       } catch (err: any) {
+        console.error('API createProduct failed:', err?.response?.data || err);
         // Fallback to local state if backend call fails
         const item: Product = { ...payload, id: uid('prod') };
         commitDb(

@@ -19,6 +19,7 @@ import { PageHeader, StatusBadge } from '../../components/common/UIPrimitives';
 import { DataTable, ColumnDef } from '../../components/common/DataTable';
 import { Modal, ConfirmationDialog } from '../../components/common/Modal';
 import { FormattedNumberInput } from '../../components/common/FormattedNumberInput';
+import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { hasPermission } from '../../config/permissions';
 import { formatINR, formatShortDate, exportToCSV, formatNumberIN } from '../../utils/formatters';
 
@@ -156,9 +157,11 @@ export const PoliciesPage: React.FC = () => {
 
   // Compute available add-ons based on category / selected product
   const availableCategoryAddOns = useMemo(() => {
+    const selProd = db.products.find((p) => p.id === form.productId);
+    const prodAddOns = Array.isArray(selProd?.availableAddOns) ? selProd.availableAddOns : [];
     const defaultList = PRODUCT_CATEGORY_ADDONS[form.category] || PRODUCT_CATEGORY_ADDONS['General'] || [];
-    return Array.from(new Set([...defaultList, ...(form.selectedAddOns || [])]));
-  }, [form.category, form.selectedAddOns]);
+    return Array.from(new Set([...prodAddOns, ...defaultList, ...(form.selectedAddOns || [])]));
+  }, [form.category, form.productId, form.selectedAddOns, db.products]);
 
   const toggleAddOn = (addon: string) => {
     setForm((prev) => {
@@ -185,6 +188,73 @@ export const PoliciesPage: React.FC = () => {
     setCustomAddOnText('');
   };
 
+  // Helper to sync product financial and coverage defaults into policy form
+  const applyProductToForm = (prod: any, prevForm: typeof form) => {
+    const base = Number(prod.minPremium) > 0 ? Number(prod.minPremium) : prevForm.basePremium;
+    const disc = Number(prevForm.discount) || 0;
+    const gstRate =
+      prod.defaultTaxRate !== undefined && prod.defaultTaxRate !== null && prod.defaultTaxRate !== ''
+        ? String(prod.defaultTaxRate)
+        : prevForm.taxRate || '18';
+    const rateNum = !isNaN(Number(gstRate)) ? Number(gstRate) : 18;
+    const tax = Math.max(0, Math.round((base - disc) * (rateNum / 100)));
+    const total = Math.max(0, base - disc + tax);
+
+    // Sum Insured options: prioritize product slabs, fallback to minSumInsured
+    let nextSI = prevForm.sumInsured;
+    if (Array.isArray(prod.availableSumInsuredOptions) && prod.availableSumInsuredOptions.length > 0) {
+      const numericSlabs = prod.availableSumInsuredOptions.map((o: any) => Number(o)).filter((n: number) => !isNaN(n));
+      if (numericSlabs.includes(Number(prevForm.sumInsured))) {
+        nextSI = Number(prevForm.sumInsured);
+      } else if (prod.minSumInsured && numericSlabs.includes(Number(prod.minSumInsured))) {
+        nextSI = Number(prod.minSumInsured);
+      } else if (numericSlabs.length > 0) {
+        nextSI = numericSlabs[0];
+      }
+    } else if (Number(prod.minSumInsured) > 0) {
+      nextSI = Number(prod.minSumInsured);
+    }
+
+    return {
+      ...prevForm,
+      productId: prod.id,
+      insurerId: prod.insurerId || prevForm.insurerId,
+      category: (prod.category || prevForm.category) as InsuranceCategory,
+      basePremium: base,
+      taxRate: gstRate,
+      taxAmount: tax,
+      totalPremium: total,
+      amountPaid: total,
+      outstandingAmount: 0,
+      sumInsured: nextSI,
+    };
+  };
+
+  // Tax Rate Options dynamically including the selected product's default tax rate
+  const taxRateButtons = useMemo(() => {
+    const selProd = db.products.find((p) => p.id === form.productId);
+    const rawGst =
+      selProd?.defaultTaxRate !== undefined && selProd?.defaultTaxRate !== null && selProd?.defaultTaxRate !== ''
+        ? Number(selProd.defaultTaxRate)
+        : null;
+    const prodGst = rawGst !== null && !isNaN(rawGst) ? String(rawGst) : null;
+
+    const baseRates = ['18', '12', '5', '0'];
+    const rates = [...baseRates];
+    if (prodGst && !rates.includes(prodGst)) {
+      rates.push(prodGst);
+      rates.sort((a, b) => Number(b) - Number(a));
+    }
+
+    return [
+      ...rates.map((r) => ({
+        label: prodGst === r ? `${r}% (Product)` : `${r}%`,
+        val: r,
+      })),
+      { label: 'Custom', val: 'custom' },
+    ];
+  }, [db.products, form.productId]);
+
   // Financial calculations
   const handleFinancialChange = (updates: Partial<typeof form>) => {
     setForm((prev) => {
@@ -194,11 +264,11 @@ export const PoliciesPage: React.FC = () => {
 
       let tax = Number(next.taxAmount) || 0;
       if (updates.taxRate !== undefined && updates.taxRate !== 'custom') {
-        const rate = Number(updates.taxRate);
+        const rate = !isNaN(Number(updates.taxRate)) ? Number(updates.taxRate) : 0;
         tax = Math.max(0, Math.round((base - disc) * (rate / 100)));
       } else if (updates.basePremium !== undefined || updates.discount !== undefined) {
         if (next.taxRate !== 'custom') {
-          const rate = Number(next.taxRate) || 18;
+          const rate = next.taxRate !== '' && !isNaN(Number(next.taxRate)) ? Number(next.taxRate) : 18;
           tax = Math.max(0, Math.round((base - disc) * (rate / 100)));
         }
       }
@@ -257,15 +327,32 @@ export const PoliciesPage: React.FC = () => {
 
   const openAdd = () => {
     setEditing(null);
-    const initialBase = 25000;
-    const initialTax = Math.round(initialBase * 0.18);
+    const initialInsurer = db.insurers[0]?.id || 'ins-1';
+    const prodsForInsurer = db.products.filter((pr) => pr.insurerId === initialInsurer);
+    const initialProd = prodsForInsurer[0] || db.products[0];
+
+    const initialBase = initialProd?.minPremium ? Number(initialProd.minPremium) : 25000;
+    const initialTaxRate =
+      initialProd?.defaultTaxRate !== undefined && initialProd?.defaultTaxRate !== null && initialProd?.defaultTaxRate !== ''
+        ? String(initialProd.defaultTaxRate)
+        : '18';
+    const rateNum = !isNaN(Number(initialTaxRate)) ? Number(initialTaxRate) : 18;
+    const initialTax = Math.round(initialBase * (rateNum / 100));
     const initialTotal = initialBase + initialTax;
+
+    let initialSI = 1000000;
+    if (initialProd?.availableSumInsuredOptions && initialProd.availableSumInsuredOptions.length > 0) {
+      initialSI = Number(initialProd.availableSumInsuredOptions[0]);
+    } else if (initialProd?.minSumInsured) {
+      initialSI = Number(initialProd.minSumInsured);
+    }
+
     setForm({
       policyNumber: `POL-${Math.floor(23000 + Math.random() * 6000)}`,
       clientId: visibleClients[0]?.id || '',
-      insurerId: db.insurers[0]?.id || 'ins-1',
-      productId: db.products[0]?.id || 'prod-1',
-      category: 'Health',
+      insurerId: initialProd?.insurerId || initialInsurer,
+      productId: initialProd?.id || 'prod-1',
+      category: (initialProd?.category as InsuranceCategory) || 'Health',
       purchaseDate: new Date().toISOString().slice(0, 10),
       issueDate: new Date().toISOString().slice(0, 10),
       startDate: new Date().toISOString().slice(0, 10),
@@ -273,12 +360,12 @@ export const PoliciesPage: React.FC = () => {
       status: 'Issued',
       basePremium: initialBase,
       discount: 0,
-      taxRate: '18',
+      taxRate: initialTaxRate,
       taxAmount: initialTax,
       totalPremium: initialTotal,
       amountPaid: initialTotal,
       outstandingAmount: 0,
-      sumInsured: 1000000,
+      sumInsured: initialSI,
       deductible: 0,
       selectedAddOns: [],
       previousPolicyNumber: '',
@@ -594,7 +681,7 @@ export const PoliciesPage: React.FC = () => {
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? `Edit Policy — ${editing.policyNumber}` : 'Add Insurance Policy'}
-        size="xl"
+        size="full"
       >
         <form onSubmit={handleSave} className="space-y-6">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
@@ -624,70 +711,71 @@ export const PoliciesPage: React.FC = () => {
                   className="w-full h-10 px-3 text-sm font-mono rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
                 />
               </div>
+
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Policyholder Client *</label>
-                <select
+                <SearchableSelect
+                  label="Policyholder Client"
                   required
                   value={form.clientId}
-                  onChange={(e) => setForm({ ...form, clientId: e.target.value })}
-                  className="w-full h-10 px-3 text-sm rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
-                >
-                  {visibleClients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.clientCode})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setForm({ ...form, clientId: val })}
+                  options={visibleClients.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                    subLabel: `${c.clientCode}${c.phone ? ` • ${c.phone}` : ''}`,
+                    badge: c.clientType,
+                  }))}
+                  placeholder="Search or select client..."
+                  searchPlaceholder="Search client name, code, phone..."
+                />
               </div>
+
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Insurer *</label>
-                <select
+                <SearchableSelect
+                  label="Insurer"
+                  required
                   value={form.insurerId}
-                  onChange={(e) => {
-                    const nextInsurer = e.target.value;
+                  onChange={(nextInsurer) => {
                     const prods = db.products.filter((pr) => pr.insurerId === nextInsurer);
                     const firstProd = prods[0] || db.products[0];
-                    setForm({
-                      ...form,
-                      insurerId: nextInsurer,
-                      productId: firstProd?.id || form.productId,
-                      category: firstProd?.category || form.category,
-                    });
+                    if (firstProd) {
+                      setForm((prev) => applyProductToForm(firstProd, { ...prev, insurerId: nextInsurer }));
+                    } else {
+                      setForm((prev) => ({ ...prev, insurerId: nextInsurer }));
+                    }
                   }}
-                  className="w-full h-10 px-3 text-sm rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
-                >
-                  {db.insurers.map((i) => (
-                    <option key={i.id} value={i.id}>
-                      {i.name}
-                    </option>
-                  ))}
-                </select>
+                  options={db.insurers.map((i) => ({
+                    value: i.id,
+                    label: i.name,
+                    subLabel: i.code || i.email,
+                    badge: i.type,
+                  }))}
+                  placeholder="Search or select insurer..."
+                  searchPlaceholder="Search insurer name, code..."
+                />
               </div>
+
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Product *</label>
-                <select
+                <SearchableSelect
+                  label="Product"
+                  required
                   value={form.productId}
-                  onChange={(e) => {
-                    const prod = db.products.find((pr) => pr.id === e.target.value);
-                    const defaultSI =
-                      prod?.availableSumInsuredOptions && prod.availableSumInsuredOptions.length > 0
-                        ? Number(prod.availableSumInsuredOptions[0])
-                        : form.sumInsured;
-                    setForm({
-                      ...form,
-                      productId: e.target.value,
-                      category: prod?.category || form.category,
-                      sumInsured: defaultSI || form.sumInsured,
-                    });
+                  onChange={(prodId) => {
+                    const prod = db.products.find((pr) => pr.id === prodId);
+                    if (prod) {
+                      setForm((prev) => applyProductToForm(prod, prev));
+                    } else {
+                      setForm((prev) => ({ ...prev, productId: prodId }));
+                    }
                   }}
-                  className="w-full h-10 px-3 text-sm rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
-                >
-                  {(availableProductsForInsurer.length ? availableProductsForInsurer : db.products).map((pr) => (
-                    <option key={pr.id} value={pr.id}>
-                      {pr.name} ({pr.category})
-                    </option>
-                  ))}
-                </select>
+                  options={(availableProductsForInsurer.length ? availableProductsForInsurer : db.products).map((pr) => ({
+                    value: pr.id,
+                    label: pr.name,
+                    subLabel: `${pr.productCode || ''}${pr.minPremium ? ` • Min: ₹${Number(pr.minPremium).toLocaleString('en-IN')}` : ''}`,
+                    badge: pr.category,
+                  }))}
+                  placeholder="Search or select product..."
+                  searchPlaceholder="Search product name, code, category..."
+                />
               </div>
             </div>
           </div>
@@ -769,13 +857,26 @@ export const PoliciesPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <FormattedNumberInput
-                label="Base Premium"
-                required
-                value={form.basePremium}
-                onChange={(val) => handleFinancialChange({ basePremium: val })}
-                placeholder="25,000"
-              />
+              <div>
+                <FormattedNumberInput
+                  label="Base Premium"
+                  required
+                  value={form.basePremium}
+                  onChange={(val) => handleFinancialChange({ basePremium: val })}
+                  placeholder="25,000"
+                />
+                {(() => {
+                  const selProd = db.products.find((p) => p.id === form.productId);
+                  if (selProd?.minPremium) {
+                    return (
+                      <p className="text-[10px] text-teal-700 font-medium mt-1">
+                        Product Minimum: ₹{Number(selProd.minPremium).toLocaleString('en-IN')}
+                      </p>
+                    );
+                  }
+                  return null;
+                })()}
+              </div>
 
               <FormattedNumberInput
                 label="Discount"
@@ -785,31 +886,7 @@ export const PoliciesPage: React.FC = () => {
               />
 
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-semibold text-slate-700">Tax Amount (₹)</label>
-                  <div className="flex items-center gap-1">
-                    {[
-                      { label: '18%', val: '18' },
-                      { label: '12%', val: '12' },
-                      { label: '5%', val: '5' },
-                      { label: '0%', val: '0' },
-                      { label: 'Custom', val: 'custom' },
-                    ].map((t) => (
-                      <button
-                        key={t.val}
-                        type="button"
-                        onClick={() => handleFinancialChange({ taxRate: t.val })}
-                        className={`px-1.5 py-0.5 text-[10px] rounded font-semibold transition-colors cursor-pointer ${
-                          form.taxRate === t.val
-                            ? 'bg-[#0D8A7E] text-white'
-                            : 'bg-slate-200/70 text-slate-600 hover:bg-slate-300'
-                        }`}
-                      >
-                        {t.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Tax Amount (GST)</label>
                 <div className="relative flex items-center">
                   <span className="absolute left-3 text-sm font-semibold text-slate-400 select-none">₹</span>
                   <input
@@ -823,6 +900,23 @@ export const PoliciesPage: React.FC = () => {
                     placeholder="0"
                     className="w-full h-10 pl-8 pr-3 text-sm tabular-nums rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
                   />
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span className="text-[10px] text-slate-500 font-medium">GST Rate:</span>
+                  {taxRateButtons.map((t) => (
+                    <button
+                      key={t.val}
+                      type="button"
+                      onClick={() => handleFinancialChange({ taxRate: t.val })}
+                      className={`px-2 py-0.5 text-[10px] rounded-lg font-semibold transition-colors cursor-pointer border ${
+                        form.taxRate === t.val
+                          ? 'bg-[#0D8A7E] text-white border-[#0D8A7E]'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -877,23 +971,37 @@ export const PoliciesPage: React.FC = () => {
                   const selProd = db.products.find((p) => p.id === form.productId);
                   if (selProd?.availableSumInsuredOptions && selProd.availableSumInsuredOptions.length > 0) {
                     return (
-                      <div className="flex flex-wrap gap-1 mt-1.5 items-center">
-                        <span className="text-[10px] text-slate-500 font-medium">Product Slabs:</span>
-                        {selProd.availableSumInsuredOptions.map((opt) => (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => setForm({ ...form, sumInsured: Number(opt) })}
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border transition-colors cursor-pointer ${
-                              form.sumInsured === Number(opt)
-                                ? 'bg-[#0D8A7E] text-white border-[#0D8A7E]'
-                                : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
-                            }`}
-                          >
-                            ₹{Number(opt).toLocaleString('en-IN')}
-                          </button>
-                        ))}
+                      <div className="mt-1.5 space-y-1">
+                        <div className="flex flex-wrap gap-1.5 items-center">
+                          <span className="text-[10px] text-slate-500 font-semibold">Product Slabs:</span>
+                          {selProd.availableSumInsuredOptions.map((opt) => (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => setForm({ ...form, sumInsured: Number(opt) })}
+                              className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                                form.sumInsured === Number(opt)
+                                  ? 'bg-[#0D8A7E] text-white border-[#0D8A7E] shadow-2xs'
+                                  : 'bg-white border-slate-200 text-slate-700 hover:border-[#0D8A7E] hover:text-[#0D8A7E]'
+                              }`}
+                            >
+                              ₹{Number(opt).toLocaleString('en-IN')}
+                            </button>
+                          ))}
+                        </div>
+                        {selProd.minSumInsured && selProd.maxSumInsured && (
+                          <p className="text-[10px] text-slate-400">
+                            Allowed Range: ₹{Number(selProd.minSumInsured).toLocaleString('en-IN')} – ₹{Number(selProd.maxSumInsured).toLocaleString('en-IN')}
+                          </p>
+                        )}
                       </div>
+                    );
+                  }
+                  if (selProd?.minSumInsured || selProd?.maxSumInsured) {
+                    return (
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        Allowed Range: {selProd.minSumInsured ? `₹${Number(selProd.minSumInsured).toLocaleString('en-IN')}` : '₹0'} – {selProd.maxSumInsured ? `₹${Number(selProd.maxSumInsured).toLocaleString('en-IN')}` : 'Any'}
+                      </p>
                     );
                   }
                   return null;

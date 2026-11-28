@@ -32,28 +32,32 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
   helperText,
   id,
 }) => {
-  const numValue = typeof value === 'number' ? value : parseNumberIN(String(value || ''));
+  const isFilled = value !== undefined && value !== null && value !== '' && Number(value) > 0;
+  const numValue = isFilled ? (typeof value === 'number' ? value : parseNumberIN(String(value))) : 0;
   const [displayValue, setDisplayValue] = useState<string>(
-    numValue > 0 || numValue === 0 ? formatNumberIN(numValue) : ''
+    isFilled ? formatNumberIN(numValue) : ''
   );
 
   useEffect(() => {
-    const currentNum = parseNumberIN(displayValue);
-    if (currentNum !== numValue) {
-      setDisplayValue(numValue > 0 || numValue === 0 ? formatNumberIN(numValue) : '');
+    if (!isFilled) {
+      setDisplayValue('');
+    } else {
+      const currentNum = parseNumberIN(displayValue);
+      if (currentNum !== numValue) {
+        setDisplayValue(formatNumberIN(numValue));
+      }
     }
-  }, [numValue]);
+  }, [value, isFilled, numValue]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value;
-    // Allow digits and single decimal if any
     const cleaned = raw.replace(/[^0-9]/g, '');
     const num = cleaned ? parseInt(cleaned, 10) : 0;
     setDisplayValue(cleaned ? formatNumberIN(num) : '');
     onChange(num);
   };
 
-  const denomination = showDenomination && numValue >= 1000 ? formatIndianDenomination(numValue) : '';
+  const denomination = showDenomination && isFilled && numValue >= 1000 ? formatIndianDenomination(numValue) : '';
 
   return (
     <div className={className}>

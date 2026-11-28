@@ -6,7 +6,8 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   subtitle?: string;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | 'full';
+  className?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
 }
@@ -17,6 +18,7 @@ export const Modal: React.FC<ModalProps> = ({
   title,
   subtitle,
   size = 'md',
+  className = '',
   children,
   footer,
 }) => {
@@ -32,13 +34,23 @@ export const Modal: React.FC<ModalProps> = ({
   if (!isOpen) return null;
 
   const sizeClass =
-    size === 'sm'
-      ? 'max-w-md'
-      : size === 'lg'
-      ? 'max-w-2xl'
+    size === 'full'
+      ? 'max-w-5xl w-full'
+      : size === '5xl'
+      ? 'max-w-5xl w-full'
+      : size === '4xl'
+      ? 'max-w-4xl w-full'
+      : size === '3xl'
+      ? 'max-w-3xl w-full'
+      : size === '2xl'
+      ? 'max-w-2xl w-full'
       : size === 'xl'
-      ? 'max-w-4xl'
-      : 'max-w-lg';
+      ? 'max-w-xl w-full'
+      : size === 'lg'
+      ? 'max-w-lg w-full'
+      : size === 'sm'
+      ? 'max-w-md w-full'
+      : 'max-w-lg w-full';
 
   return (
     <div
@@ -47,7 +59,7 @@ export const Modal: React.FC<ModalProps> = ({
       aria-modal="true"
       aria-labelledby="modal-title"
     >
-      <div className={`w-full ${sizeClass} bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col max-h-[90vh]`}>
+      <div className={`w-full ${sizeClass} ${className} bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col max-h-[92vh]`}>
         <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-100">
           <div>
             <h2 id="modal-title" className="text-lg font-bold text-[#0F223A]">
