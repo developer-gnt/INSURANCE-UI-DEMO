@@ -18,8 +18,9 @@ import { InsuranceCategory, Policy, PolicyStatus } from '../../types';
 import { PageHeader, StatusBadge } from '../../components/common/UIPrimitives';
 import { DataTable, ColumnDef } from '../../components/common/DataTable';
 import { Modal, ConfirmationDialog } from '../../components/common/Modal';
+import { FormattedNumberInput } from '../../components/common/FormattedNumberInput';
 import { hasPermission } from '../../config/permissions';
-import { formatINR, formatShortDate, exportToCSV } from '../../utils/formatters';
+import { formatINR, formatShortDate, exportToCSV, formatNumberIN } from '../../utils/formatters';
 
 const POLICY_STATUSES: PolicyStatus[] = [
   'Issued',
@@ -768,29 +769,20 @@ export const PoliciesPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Base Premium (₹) *</label>
-                <input
-                  type="number"
-                  min={0}
-                  required
-                  value={form.basePremium}
-                  onChange={(e) => handleFinancialChange({ basePremium: Number(e.target.value) })}
-                  className="w-full h-10 px-3 text-sm tabular-nums rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
-                />
-              </div>
+              <FormattedNumberInput
+                label="Base Premium"
+                required
+                value={form.basePremium}
+                onChange={(val) => handleFinancialChange({ basePremium: val })}
+                placeholder="25,000"
+              />
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Discount (₹)</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={form.discount}
-                  onChange={(e) => handleFinancialChange({ discount: Number(e.target.value) })}
-                  placeholder="0"
-                  className="w-full h-10 px-3 text-sm tabular-nums rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
-                />
-              </div>
+              <FormattedNumberInput
+                label="Discount"
+                value={form.discount}
+                onChange={(val) => handleFinancialChange({ discount: val })}
+                placeholder="0"
+              />
 
               <div>
                 <div className="flex items-center justify-between mb-1">
@@ -818,61 +810,68 @@ export const PoliciesPage: React.FC = () => {
                     ))}
                   </div>
                 </div>
-                <input
-                  type="number"
-                  min={0}
-                  value={form.taxAmount}
-                  onChange={(e) => handleFinancialChange({ taxAmount: Number(e.target.value), taxRate: 'custom' })}
-                  className="w-full h-10 px-3 text-sm tabular-nums rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
-                />
+                <div className="relative flex items-center">
+                  <span className="absolute left-3 text-sm font-semibold text-slate-400 select-none">₹</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={form.taxAmount > 0 || form.taxAmount === 0 ? formatNumberIN(form.taxAmount) : ''}
+                    onChange={(e) => {
+                      const raw = e.target.value.replace(/[^0-9]/g, '');
+                      handleFinancialChange({ taxAmount: raw ? Number(raw) : 0, taxRate: 'custom' });
+                    }}
+                    placeholder="0"
+                    className="w-full h-10 pl-8 pr-3 text-sm tabular-nums rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
+                  />
+                </div>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Total Premium (₹)</label>
-                <input
-                  type="number"
-                  disabled
-                  value={form.totalPremium}
-                  className="w-full h-10 px-3 text-sm tabular-nums font-bold text-[#0D8A7E] rounded-xl border border-slate-200 bg-slate-100 cursor-not-allowed outline-none"
-                />
-                <p className="text-[10px] text-slate-500 mt-0.5">Base (₹{form.basePremium}) − Disc (₹{form.discount}) + Tax (₹{form.taxAmount})</p>
+                <div className="relative flex items-center">
+                  <span className="absolute left-3 text-sm font-semibold text-[#0D8A7E] select-none">₹</span>
+                  <input
+                    type="text"
+                    disabled
+                    value={formatNumberIN(form.totalPremium)}
+                    className="w-full h-10 pl-8 pr-3 text-sm tabular-nums font-bold text-[#0D8A7E] rounded-xl border border-slate-200 bg-slate-100 cursor-not-allowed outline-none"
+                  />
+                </div>
+                <p className="text-[10px] text-slate-500 mt-0.5">Base (₹{formatNumberIN(form.basePremium)}) − Disc (₹{formatNumberIN(form.discount)}) + Tax (₹{formatNumberIN(form.taxAmount)})</p>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Amount Paid (₹)</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={form.amountPaid}
-                  onChange={(e) => handleFinancialChange({ amountPaid: Number(e.target.value) })}
-                  className="w-full h-10 px-3 text-sm tabular-nums rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
-                />
-              </div>
+              <FormattedNumberInput
+                label="Amount Paid"
+                value={form.amountPaid}
+                onChange={(val) => handleFinancialChange({ amountPaid: val })}
+                placeholder="0"
+              />
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Outstanding Amount (₹)</label>
-                <input
-                  type="number"
-                  disabled
-                  value={form.outstandingAmount}
-                  className={`w-full h-10 px-3 text-sm tabular-nums font-bold rounded-xl border border-slate-200 bg-slate-100 cursor-not-allowed outline-none ${
-                    form.outstandingAmount > 0 ? 'text-amber-600' : 'text-slate-700'
-                  }`}
-                />
+                <div className="relative flex items-center">
+                  <span className={`absolute left-3 text-sm font-semibold select-none ${
+                    form.outstandingAmount > 0 ? 'text-amber-600' : 'text-slate-500'
+                  }`}>₹</span>
+                  <input
+                    type="text"
+                    disabled
+                    value={formatNumberIN(form.outstandingAmount)}
+                    className={`w-full h-10 pl-8 pr-3 text-sm tabular-nums font-bold rounded-xl border border-slate-200 bg-slate-100 cursor-not-allowed outline-none ${
+                      form.outstandingAmount > 0 ? 'text-amber-600' : 'text-slate-700'
+                    }`}
+                  />
+                </div>
                 <p className="text-[10px] text-slate-500 mt-0.5">Total Premium − Amount Paid</p>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Sum Insured (₹) *</label>
-                <input
-                  type="number"
-                  min={1}
+                <FormattedNumberInput
+                  label="Sum Insured"
                   required
-                  step={50000}
                   value={form.sumInsured}
-                  onChange={(e) => setForm({ ...form, sumInsured: Number(e.target.value) })}
-                  placeholder="e.g. 1000000"
-                  className="w-full h-10 px-3 text-sm tabular-nums rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
+                  onChange={(val) => setForm({ ...form, sumInsured: val })}
+                  placeholder="10,00,000"
                 />
                 {(() => {
                   const selProd = db.products.find((p) => p.id === form.productId);
@@ -891,7 +890,7 @@ export const PoliciesPage: React.FC = () => {
                                 : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
                             }`}
                           >
-                            ₹{(Number(opt) / 100000).toFixed(0)}L
+                            ₹{Number(opt).toLocaleString('en-IN')}
                           </button>
                         ))}
                       </div>
@@ -901,21 +900,13 @@ export const PoliciesPage: React.FC = () => {
                 })()}
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Deductible (₹)</label>
-                <input
-                  type="number"
-                  min={0}
-                  step={1000}
-                  value={form.deductible}
-                  onChange={(e) => setForm({ ...form, deductible: Number(e.target.value) })}
-                  placeholder="0"
-                  className="w-full h-10 px-3 text-sm tabular-nums rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
-                />
-                <p className="text-[11px] text-slate-500 mt-1 leading-snug">
-                  Amount payable by the policyholder before insurer coverage applies, as per policy terms.
-                </p>
-              </div>
+              <FormattedNumberInput
+                label="Deductible"
+                value={form.deductible}
+                onChange={(val) => setForm({ ...form, deductible: val })}
+                placeholder="0"
+                helperText="Amount payable by the policyholder before insurer coverage applies, as per policy terms."
+              />
             </div>
           </div>
 

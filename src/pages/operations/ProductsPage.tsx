@@ -19,6 +19,8 @@ import { InsuranceCategory, Product } from '../../types';
 import { PageHeader, StatusBadge } from '../../components/common/UIPrimitives';
 import { DataTable, ColumnDef } from '../../components/common/DataTable';
 import { Modal } from '../../components/common/Modal';
+import { FormattedNumberInput } from '../../components/common/FormattedNumberInput';
+import { formatNumberIN, formatINR, formatIndianDenomination } from '../../utils/formatters';
 
 type ActiveTab = 'basic' | 'coverage' | 'eligibility' | 'pricing' | 'benefits' | 'documents';
 
@@ -379,12 +381,18 @@ export const ProductsPage: React.FC = () => {
       key: 'coverageRange',
       header: 'Sum Insured Range',
       render: (p) => {
-        const min = p.minSumInsured ? `₹${(p.minSumInsured / 100000).toFixed(0)}L` : '—';
-        const max = p.maxSumInsured ? `₹${(p.maxSumInsured / 100000).toFixed(0)}L` : '—';
+        if (!p.minSumInsured && !p.maxSumInsured) return <span className="text-xs text-slate-400">—</span>;
+        const minFmt = p.minSumInsured ? `₹${Number(p.minSumInsured).toLocaleString('en-IN')}` : '₹0';
+        const maxFmt = p.maxSumInsured ? `₹${Number(p.maxSumInsured).toLocaleString('en-IN')}` : '₹0';
+        const minLakh = p.minSumInsured ? (p.minSumInsured >= 10000000 ? `₹${p.minSumInsured / 10000000} Cr` : `₹${(p.minSumInsured / 100000).toFixed(0)}L`) : '₹0';
+        const maxLakh = p.maxSumInsured ? (p.maxSumInsured >= 10000000 ? `₹${p.maxSumInsured / 10000000} Cr` : `₹${(p.maxSumInsured / 100000).toFixed(0)}L`) : '₹0';
         return (
-          <span className="text-xs font-semibold text-slate-800 tabular-nums">
-            {min} - {max}
-          </span>
+          <div>
+            <span className="text-xs font-semibold text-slate-800 tabular-nums">
+              {minLakh} - {maxLakh}
+            </span>
+            <p className="text-[10px] text-slate-500 tabular-nums">{minFmt} - {maxFmt}</p>
+          </div>
         );
       },
     },
@@ -703,27 +711,21 @@ export const ProductsPage: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Minimum Sum Insured (₹)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={form.minSumInsured}
-                    onChange={(e) => setForm({ ...form, minSumInsured: Number(e.target.value) })}
-                    className="w-full h-10 px-3 text-sm tabular-nums rounded-xl border border-slate-200 outline-none focus:border-[#0D8A7E]"
-                  />
-                </div>
+                <FormattedNumberInput
+                  label="Minimum Sum Insured"
+                  required
+                  value={form.minSumInsured}
+                  onChange={(val) => setForm({ ...form, minSumInsured: val })}
+                  placeholder="5,00,000"
+                />
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Maximum Sum Insured (₹)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={form.maxSumInsured}
-                    onChange={(e) => setForm({ ...form, maxSumInsured: Number(e.target.value) })}
-                    className="w-full h-10 px-3 text-sm tabular-nums rounded-xl border border-slate-200 outline-none focus:border-[#0D8A7E]"
-                  />
-                </div>
+                <FormattedNumberInput
+                  label="Maximum Sum Insured"
+                  required
+                  value={form.maxSumInsured}
+                  onChange={(val) => setForm({ ...form, maxSumInsured: val })}
+                  placeholder="50,00,000"
+                />
 
                 {/* Available Sum Insured Options (Chips & Presets) */}
                 <div className="sm:col-span-2 bg-[#F8FAFC] p-3 rounded-xl border border-slate-200">
@@ -759,35 +761,45 @@ export const ProductsPage: React.FC = () => {
                   {/* Quick Add Presets */}
                   <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200">
                     <span className="text-[11px] text-slate-500 mr-1 font-medium">Quick Presets:</span>
-                    {COMMON_SUM_INSURED_PRESETS.map((val) => (
-                      <button
-                        key={val}
-                        type="button"
-                        onClick={() => addSumInsuredPreset(val)}
-                        className={`text-[11px] px-2 py-0.5 rounded border transition-colors ${
-                          form.availableSumInsuredOptions.includes(val)
-                            ? 'bg-teal-100 border-teal-300 text-teal-700'
-                            : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
-                        }`}
-                      >
-                        +₹{(val / 100000).toFixed(0)}L
-                      </button>
-                    ))}
+                    {COMMON_SUM_INSURED_PRESETS.map((val) => {
+                      const label = val >= 10000000 ? '+₹1 Cr' : `+₹${(val / 100000).toFixed(0)}L`;
+                      return (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => addSumInsuredPreset(val)}
+                          className={`text-[11px] px-2 py-0.5 rounded border transition-colors ${
+                            form.availableSumInsuredOptions.includes(val)
+                              ? 'bg-teal-100 border-teal-300 text-teal-700'
+                              : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
 
                     <div className="flex items-center gap-1 ml-auto">
-                      <input
-                        type="number"
-                        placeholder="Custom amount"
-                        value={customSumInsuredInput}
-                        onChange={(e) => setCustomSumInsuredInput(e.target.value)}
-                        className="w-28 h-7 px-2 text-xs rounded border border-slate-200 outline-none"
-                      />
+                      <div className="relative">
+                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">₹</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          placeholder="e.g. 7,50,000"
+                          value={customSumInsuredInput}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/[^0-9]/g, '');
+                            setCustomSumInsuredInput(raw ? Number(raw).toLocaleString('en-IN') : '');
+                          }}
+                          className="w-32 h-7 pl-5 pr-2 text-xs rounded border border-slate-200 outline-none focus:border-[#0D8A7E]"
+                        />
+                      </div>
                       <button
                         type="button"
                         onClick={addCustomSumInsured}
-                        className="h-7 px-2 bg-slate-700 text-white rounded text-xs font-medium"
+                        className="h-7 px-2.5 bg-slate-700 hover:bg-slate-800 text-white rounded text-xs font-medium"
                       >
-                        Add
+                        Add Slabs
                       </button>
                     </div>
                   </div>
@@ -1023,16 +1035,12 @@ export const ProductsPage: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Minimum Premium Threshold (₹)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={form.minPremium}
-                    onChange={(e) => setForm({ ...form, minPremium: Number(e.target.value) })}
-                    className="w-full h-10 px-3 text-sm tabular-nums rounded-xl border border-slate-200 outline-none focus:border-[#0D8A7E]"
-                  />
-                </div>
+                <FormattedNumberInput
+                  label="Minimum Premium Threshold"
+                  value={form.minPremium}
+                  onChange={(val) => setForm({ ...form, minPremium: val })}
+                  placeholder="5,000"
+                />
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Default Applicable Tax / GST Rate (%)</label>

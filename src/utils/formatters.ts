@@ -10,6 +10,37 @@ export function formatINR(amount: number): string {
   }).format(amount);
 }
 
+export function formatNumberIN(val: number | string | null | undefined): string {
+  if (val === null || val === undefined || val === '') return '';
+  const num = typeof val === 'string' ? Number(val.replace(/[^0-9.-]/g, '')) : val;
+  if (Number.isNaN(num)) return '';
+  return num.toLocaleString('en-IN');
+}
+
+export function parseNumberIN(val: string): number {
+  if (!val) return 0;
+  const cleaned = val.replace(/[^0-9.-]/g, '');
+  const parsed = Number(cleaned);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+export function formatIndianDenomination(amount: number): string {
+  if (!amount || amount <= 0) return '';
+  if (amount >= 10000000) {
+    const cr = amount / 10000000;
+    return `${cr % 1 === 0 ? cr : cr.toFixed(2)} Cr`;
+  }
+  if (amount >= 100000) {
+    const lk = amount / 100000;
+    return `${lk % 1 === 0 ? lk : lk.toFixed(2)} Lakh`;
+  }
+  if (amount >= 1000) {
+    const th = amount / 1000;
+    return `${th % 1 === 0 ? th : th.toFixed(1)}k`;
+  }
+  return '';
+}
+
 export function formatINRLakhs(amount: number): string {
   if (amount >= 100000) {
     return `₹${(amount / 100000).toFixed(1)} L`;
