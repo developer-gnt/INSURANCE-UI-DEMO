@@ -16,6 +16,7 @@ import {
   Product,
   RenewalComparisonRecord,
   RenewalRecord,
+  RenewalStatus,
   StaffMember,
   SystemSettings,
   TaskItem,
@@ -72,10 +73,10 @@ interface CRMContextValue {
   updateClient: (id: string, updates: Partial<Client>) => boolean;
   deleteClient: (id: string) => boolean;
 
-  addFamilyMember: (payload: Omit<FamilyMember, 'id' | 'createdAt'>) => FamilyMember | null;
-  updateFamilyMember: (id: string, updates: Partial<FamilyMember>) => boolean;
-  deleteFamilyMember: (id: string) => boolean;
-  promoteFamilyMemberToClient: (memberId: string) => Client | null;
+  addFamilyMember: (payload: Omit<FamilyMember, 'id' | 'createdAt'>) => Promise<FamilyMember | null> | FamilyMember | null;
+  updateFamilyMember: (id: string, updates: Partial<FamilyMember>) => Promise<boolean> | boolean;
+  deleteFamilyMember: (id: string) => Promise<boolean> | boolean;
+  promoteFamilyMemberToClient: (memberId: string) => Promise<Client | null> | Client | null;
 
   addPolicy: (payload: Omit<Policy, 'id' | 'createdAt'>) => Policy | null;
   updatePolicy: (id: string, updates: Partial<Policy>) => boolean;
@@ -112,7 +113,7 @@ interface CRMContextValue {
   addCommission: (payload: Omit<CommissionRecord, 'id'>) => CommissionRecord | null;
   updateCommission: (id: string, updates: Partial<CommissionRecord>) => boolean;
 
-  addFinanceRecord: (payload: Omit<FinanceRecord, 'id'>) => FinanceRecord | null;
+  addFinanceRecord: (payload: Omit<FinanceRecord, 'id'>) => Promise<FinanceRecord | null> | FinanceRecord | null;
   updateFinanceRecord: (id: string, updates: Partial<FinanceRecord>) => boolean;
 
   markNotificationRead: (id: string) => void;
@@ -264,17 +265,67 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const visibleRenewals = useMemo(() => {
     if (!user) return [];
-    if (user.role === 'admin') return db.renewals;
+    const renewalPolicyIds = new Set(db.renewals.map((r) => r.policyId));
+    const now = new Date().getTime();
+    const synthesizedRenewals: RenewalRecord[] = db.policies
+      .filter((p) => {
+        if (renewalPolicyIds.has(p.id) || p.status === 'Cancelled' || p.status === 'Lapsed' || !p.expiryDate) {
+          return false;
+        }
+        const daysToExpiry = Math.ceil((new Date(p.expiryDate).getTime() - now) / (1000 * 60 * 60 * 24));
+        return daysToExpiry <= 60;
+      })
+      .map((p) => {
+        const daysToExpiry = Math.ceil(
+          (new Date(p.expiryDate).getTime() - now) / (1000 * 60 * 60 * 24)
+        );
+        let status: RenewalStatus = 'Upcoming';
+        let reminderStage = '60 Days';
+        if (daysToExpiry <= 0) {
+          status = 'Grace';
+          reminderStage = 'Grace Period';
+        } else if (daysToExpiry <= 3) {
+          reminderStage = `${daysToExpiry} Day(s) — Urgent`;
+        } else if (daysToExpiry <= 15) {
+          reminderStage = '15 Days';
+        } else if (daysToExpiry <= 30) {
+          reminderStage = '30 Days';
+        }
+        return {
+          id: `ren-${p.id}`,
+          policyId: p.id,
+          policyNumber: p.policyNumber,
+          clientId: p.clientId,
+          insurerId: p.insurerId,
+          category: p.category,
+          expiryDate: p.expiryDate,
+          previousPremium: p.totalPremium || p.premium || 0,
+          renewalPremium: p.totalPremium || p.premium || 0,
+          status,
+          assignedStaffId: p.assignedStaffId || 'staff-2',
+          reminderStage,
+          lastFollowUpDate: '',
+          followUpNotes: 'Auto-detected expiring policy',
+        };
+      });
+
+    const combined = [...db.renewals, ...synthesizedRenewals].filter((r) => {
+      if (r.status !== 'Upcoming') return true;
+      const days = Math.ceil((new Date(r.expiryDate).getTime() - now) / (1000 * 60 * 60 * 24));
+      return days <= 60;
+    });
+
+    if (user.role === 'admin') return combined;
     if (user.role === 'staff') {
-      return db.renewals.filter(
+      return combined.filter(
         (r) => r.assignedStaffId === user.staffId || visibleClientIds.has(r.clientId)
       );
     }
     if (user.role === 'client') {
-      return db.renewals.filter((r) => r.clientId === user.clientId);
+      return combined.filter((r) => r.clientId === user.clientId);
     }
     return [];
-  }, [db.renewals, user, visibleClientIds]);
+  }, [db.renewals, db.policies, user, visibleClientIds]);
 
   const visibleComparisons = useMemo(() => {
     if (!user) return [];
@@ -427,11 +478,11 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               clients: prev.clients.map((c) =>
                 c.id === newClient.id
                   ? {
-                      ...c,
-                      id: savedClient.id,
-                      clientCode: savedClient.clientCode || c.clientCode,
-                      familyGroupId: savedClient.familyGroupId || c.familyGroupId,
-                    }
+                    ...c,
+                    id: savedClient.id,
+                    clientCode: savedClient.clientCode || c.clientCode,
+                    familyGroupId: savedClient.familyGroupId || c.familyGroupId,
+                  }
                   : c
               ),
               familyMembers: prev.familyMembers.map((fm) =>
@@ -470,14 +521,14 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const safeUpdates =
         user?.role === 'client'
           ? {
-              phone: updates.phone,
-              whatsappNumber: updates.whatsappNumber,
-              address: updates.address,
-              city: updates.city,
-              state: updates.state,
-              pincode: updates.pincode,
-              preferredLanguage: updates.preferredLanguage,
-            }
+            phone: updates.phone,
+            whatsappNumber: updates.whatsappNumber,
+            address: updates.address,
+            city: updates.city,
+            state: updates.state,
+            pincode: updates.pincode,
+            preferredLanguage: updates.preferredLanguage,
+          }
           : updates;
       const filteredUpdates = Object.fromEntries(
         Object.entries(safeUpdates).filter(([, v]) => v !== undefined)
@@ -535,7 +586,7 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const addFamilyMember = useCallback(
-    (payload: Omit<FamilyMember, 'id' | 'createdAt'>) => {
+    async (payload: Omit<FamilyMember, 'id' | 'createdAt'>) => {
       const canAccess =
         user?.role === 'admin' ||
         canAccessClient(payload.primaryClientId) ||
@@ -545,11 +596,26 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         showToast('Permission denied: cannot add family member.', 'error');
         return null;
       }
-      const member: FamilyMember = {
+
+      let member: FamilyMember = {
         ...payload,
         id: uid('fm'),
         createdAt: new Date().toISOString().slice(0, 10),
       };
+
+      // Call backend API if primaryClientId is a valid UUID
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.primaryClientId);
+      if (isUuid) {
+        try {
+          const res = await clientService.addFamilyMember(payload);
+          if (res && res.id) {
+            member = { ...member, ...res };
+          }
+        } catch (err: any) {
+          console.warn('Backend sync for family member deferred:', err?.message);
+        }
+      }
+
       commitDb(
         (prev) => ({ ...prev, familyMembers: [member, ...prev.familyMembers] }),
         {
@@ -559,13 +625,6 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           module: 'Clients',
         }
       );
-      // Sync with live backend API if primaryClientId is a valid UUID
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(member.primaryClientId);
-      if (isUuid) {
-        clientService.addFamilyMember(member).catch((err) => {
-          console.warn('Backend sync for family member deferred:', err.message);
-        });
-      }
       showToast(`Added ${member.name} to family records.`);
       return member;
     },
@@ -573,11 +632,21 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const updateFamilyMember = useCallback(
-    (id: string, updates: Partial<FamilyMember>) => {
+    async (id: string, updates: Partial<FamilyMember>) => {
       if (!hasPermission(user?.role, 'family:manage')) {
         showToast('Permission denied.', 'error');
         return false;
       }
+
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+      if (isUuid) {
+        try {
+          await clientService.updateFamilyMember(id, updates);
+        } catch (err: any) {
+          console.warn('Backend update for family member deferred:', err?.message);
+        }
+      }
+
       commitDb(
         (prev) => ({
           ...prev,
@@ -596,11 +665,21 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const deleteFamilyMember = useCallback(
-    (id: string) => {
+    async (id: string) => {
       if (!hasPermission(user?.role, 'family:manage')) {
         showToast('Permission denied.', 'error');
         return false;
       }
+
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+      if (isUuid) {
+        try {
+          await clientService.deleteFamilyMember(id);
+        } catch (err: any) {
+          console.warn('Backend removal for family member deferred:', err?.message);
+        }
+      }
+
       commitDb((prev) => ({
         ...prev,
         familyMembers: prev.familyMembers.filter((fm) => fm.id !== id),
@@ -612,7 +691,7 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const promoteFamilyMemberToClient = useCallback(
-    (memberId: string) => {
+    async (memberId: string) => {
       if (!hasPermission(user?.role, 'clients:create')) {
         showToast('Permission denied.', 'error');
         return null;
@@ -620,48 +699,94 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const member = db.familyMembers.find((f) => f.id === memberId);
       if (!member) return null;
       const primary = db.clients.find((c) => c.id === member.primaryClientId);
-      const nextNum = 1001 + db.clients.length;
-      const newClient: Client = {
-        id: uid('client'),
-        clientCode: `CL-${nextNum}`,
-        name: member.name,
-        email: member.email || `${member.name.toLowerCase().replace(/\s+/g, '.')}@example.in`,
-        phone: member.phone || primary?.phone || '+91 98000 00000',
-        whatsappNumber: member.phone || primary?.whatsappNumber || '+91 98000 00000',
-        dob: member.dob,
-        gender: member.gender,
-        panNumber: '',
-        aadhaarMasked: '',
-        address: primary?.address || '',
-        city: primary?.city || 'Mumbai',
-        state: primary?.state || 'Maharashtra',
-        pincode: primary?.pincode || '400001',
-        kycStatus: member.kycStatus,
-        status: 'Active',
-        assignedStaffId: primary?.assignedStaffId || user?.staffId || 'staff-2',
-        referralSource: `Promoted Family Member (${primary?.name || 'Family'})`,
-        familyGroupId: member.familyGroupId,
-        preferredLanguage: primary?.preferredLanguage || 'English',
-        notes: `Promoted from family member record (${member.id}) while retaining earlier coverage history.`,
-        createdAt: new Date().toISOString().slice(0, 10),
-      };
+
+      let createdClient: Client | null = null;
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(memberId);
+
+      if (isUuid) {
+        try {
+          const res: any = await clientService.promoteFamilyMember(memberId);
+          if (res && res.newClient) {
+            createdClient = res.newClient;
+          } else if (res && res.newClientId) {
+            createdClient = {
+              id: res.newClientId,
+              clientCode: res.clientCode || `CL-${1001 + db.clients.length}`,
+              name: member.name,
+              email: member.email || `${member.name.toLowerCase().replace(/\s+/g, '.')}@example.in`,
+              phone: member.phone || primary?.phone || '+91 99999 99999',
+              whatsappNumber: member.phone || primary?.whatsappNumber || '+91 99999 99999',
+              dob: member.dob,
+              gender: member.gender,
+              panNumber: '',
+              aadhaarMasked: '',
+              address: primary?.address || '',
+              city: primary?.city || 'Mumbai',
+              state: primary?.state || 'Maharashtra',
+              pincode: primary?.pincode || '400001',
+              kycStatus: member.kycStatus,
+              status: 'Active',
+              assignedStaffId: primary?.assignedStaffId || user?.staffId || 'staff-2',
+              referralSource: `Promoted Family Member (${primary?.name || 'Family'})`,
+              familyGroupId: member.familyGroupId,
+              preferredLanguage: primary?.preferredLanguage || 'English',
+              notes: `Promoted from family member record (${member.id}) while retaining earlier coverage history.`,
+              createdAt: new Date().toISOString().slice(0, 10),
+            };
+          }
+        } catch (err: any) {
+          console.error('Error promoting family member via backend API:', err);
+          showToast(err?.response?.data?.message || err?.message || 'Failed to promote family member in backend.', 'error');
+          return null;
+        }
+      }
+
+      if (!createdClient) {
+        const nextNum = 1001 + db.clients.length;
+        createdClient = {
+          id: uid('client'),
+          clientCode: `CL-${nextNum}`,
+          name: member.name,
+          email: member.email || `${member.name.toLowerCase().replace(/\s+/g, '.')}@example.in`,
+          phone: member.phone || primary?.phone || '+91 98000 00000',
+          whatsappNumber: member.phone || primary?.whatsappNumber || '+91 98000 00000',
+          dob: member.dob,
+          gender: member.gender,
+          panNumber: '',
+          aadhaarMasked: '',
+          address: primary?.address || '',
+          city: primary?.city || 'Mumbai',
+          state: primary?.state || 'Maharashtra',
+          pincode: primary?.pincode || '400001',
+          kycStatus: member.kycStatus,
+          status: 'Active',
+          assignedStaffId: primary?.assignedStaffId || user?.staffId || 'staff-2',
+          referralSource: `Promoted Family Member (${primary?.name || 'Family'})`,
+          familyGroupId: member.familyGroupId,
+          preferredLanguage: primary?.preferredLanguage || 'English',
+          notes: `Promoted from family member record (${member.id}) while retaining earlier coverage history.`,
+          createdAt: new Date().toISOString().slice(0, 10),
+        };
+      }
+
+      const finalClient = createdClient;
       commitDb(
         (prev) => ({
           ...prev,
-          clients: [newClient, ...prev.clients],
+          clients: [finalClient, ...prev.clients.filter((c) => c.id !== finalClient.id)],
           familyMembers: prev.familyMembers.map((f) =>
-            f.id === memberId ? { ...f, isPrimaryClient: true, promotedClientId: newClient.id } : f
+            f.id === memberId ? { ...f, isPrimaryClient: true, promotedClientId: finalClient.id } : f
           ),
         }),
         {
           title: 'Family member promoted to primary client',
-          description: `${member.name} promoted to primary client (${newClient.clientCode}) with family history preserved`,
-          clientId: newClient.id,
+          description: `${member.name} promoted to primary client (${finalClient.clientCode}) with family history preserved`,
+          clientId: finalClient.id,
           module: 'Clients',
         }
       );
-      showToast(`${member.name} promoted to primary client (${newClient.clientCode}).`);
-      return newClient;
+      showToast(`${member.name} promoted to primary client (${finalClient.clientCode}).`);
+      return finalClient;
     },
     [user, db.familyMembers, db.clients, commitDb, showToast]
   );
@@ -785,27 +910,27 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           policies: prev.policies.map((p) =>
             p.id === policy.id
               ? {
-                  ...p,
-                  startDate: nextStartDate,
-                  expiryDate: newExpiryDate,
-                  premium: newPremium,
-                  gstAmount: newGst,
-                  totalPremium: newPremium + newGst,
-                  status: 'Renewed',
-                  periodHistory: [archivedPeriod, ...p.periodHistory],
-                }
+                ...p,
+                startDate: nextStartDate,
+                expiryDate: newExpiryDate,
+                premium: newPremium,
+                gstAmount: newGst,
+                totalPremium: newPremium + newGst,
+                status: 'Renewed',
+                periodHistory: [archivedPeriod, ...p.periodHistory],
+              }
               : p
           ),
           renewals: prev.renewals.map((r) =>
             r.id === renewalId
               ? {
-                  ...r,
-                  status: 'Completed',
-                  renewalPremium: newPremium,
-                  reminderStage: 'Stopped — Renewed',
-                  lastFollowUpDate: new Date().toISOString().slice(0, 10),
-                  followUpNotes: notes || 'Renewal completed; historical policy period preserved & reminders stopped.',
-                }
+                ...r,
+                status: 'Completed',
+                renewalPremium: newPremium,
+                reminderStage: 'Stopped — Renewed',
+                lastFollowUpDate: new Date().toISOString().slice(0, 10),
+                followUpNotes: notes || 'Renewal completed; historical policy period preserved & reminders stopped.',
+              }
               : r
           ),
         }),
@@ -1394,12 +1519,21 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const addFinanceRecord = useCallback(
-    (payload: Omit<FinanceRecord, 'id'>) => {
+    async (payload: Omit<FinanceRecord, 'id'>) => {
       if (!hasPermission(user?.role, 'finance:manage')) {
         showToast('Permission denied.', 'error');
         return null;
       }
-      const item: FinanceRecord = { ...payload, id: uid('fin') };
+      let item: FinanceRecord = { ...payload, id: uid('fin') };
+      try {
+        const res: any = await financeService.createFinanceRecord(payload);
+        const data = res?.data || res;
+        if (data && data.id) {
+          item = { ...item, ...data };
+        }
+      } catch (err: any) {
+        console.warn('Backend sync for finance record deferred:', err?.message);
+      }
       commitDb(
         (prev) => ({ ...prev, expenses: [item, ...prev.expenses] }),
         {

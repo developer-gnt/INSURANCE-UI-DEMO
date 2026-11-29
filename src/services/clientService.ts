@@ -73,11 +73,37 @@ export const clientService = {
     if (payload.relationship === 'Brother' || payload.relationship === 'Sister') {
       (payload as any).relationship = 'Sibling';
     }
+    if (!payload.email || !payload.email.trim()) {
+      delete payload.email;
+    }
+    if (!payload.phone || !payload.phone.trim()) {
+      delete payload.phone;
+    }
+    if (!payload.dob) {
+      delete payload.dob;
+    }
     return apiClient.post('/family-members', payload);
   },
 
   updateFamilyMember: async (id: string, data: Partial<FamilyMember>): Promise<FamilyMember> => {
-    return apiClient.patch(`/family-members/${id}`, data);
+    const payload = { ...data };
+    delete (payload as any).id;
+    delete (payload as any).createdAt;
+    delete (payload as any).isPrimaryClient;
+    delete (payload as any).promotedClientId;
+    if (payload.relationship === 'Brother' || payload.relationship === 'Sister') {
+      (payload as any).relationship = 'Sibling';
+    }
+    if (!payload.email || !payload.email.trim()) {
+      delete payload.email;
+    }
+    if (!payload.phone || !payload.phone.trim()) {
+      delete payload.phone;
+    }
+    if (!payload.dob) {
+      delete payload.dob;
+    }
+    return apiClient.patch(`/family-members/${id}`, payload);
   },
 
   deleteFamilyMember: async (id: string): Promise<{ success: boolean; message: string }> => {

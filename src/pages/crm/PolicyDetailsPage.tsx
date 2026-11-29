@@ -1,11 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Shield, UsersRound, History, FolderOpen, FileText, Plus } from 'lucide-react';
+import {
+  Shield,
+  UsersRound,
+  History,
+  FolderOpen,
+  FileText,
+  Plus,
+  CreditCard,
+  CheckCircle2,
+  AlertCircle,
+  Receipt,
+  Loader2,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCRM } from '../../context/CRMContext';
 import { policyService } from '../../services/policyService';
 import { PageHeader, StatusBadge, EmptyState } from '../../components/common/UIPrimitives';
 import { AccessDeniedPage } from '../shared/AccessDeniedPage';
+import { Modal } from '../../components/common/Modal';
+import { FormattedNumberInput } from '../../components/common/FormattedNumberInput';
 import { formatINR, formatShortDate } from '../../utils/formatters';
 
 export const PolicyDetailsPage: React.FC = () => {
@@ -21,6 +35,8 @@ export const PolicyDetailsPage: React.FC = () => {
     getProductName,
     getStaffName,
     updatePolicy,
+    addFinanceRecord,
+    showToast,
   } = useCRM();
 
   const isAdmin = user?.role === 'admin';
@@ -39,6 +55,15 @@ export const PolicyDetailsPage: React.FC = () => {
   const [endorsementInput, setEndorsementInput] = useState('');
   const [fetchedPolicy, setFetchedPolicy] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Payment Recording State
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [paymentAmount, setPaymentAmount] = useState<number>(0);
+  const [paymentDate, setPaymentDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [paymentMethod, setPaymentMethod] = useState<string>('UPI');
+  const [referenceNo, setReferenceNo] = useState<string>('');
+  const [paymentNotes, setPaymentNotes] = useState<string>('');
+  const [isSubmittingPayment, setIsSubmittingPayment] = useState<boolean>(false);
 
   useEffect(() => {
     if (id) {
@@ -59,6 +84,52 @@ export const PolicyDetailsPage: React.FC = () => {
     }
   }, [selectedId, visiblePolicies]);
 
+  const activeId = id && canAccessPolicy(id) ? id : (selectedId || visiblePolicies[0]?.id || '');
+  const policy = (id && fetchedPolicy) || visiblePolicies.find((p) => p.id === activeId) || visiblePolicies[0] || fetchedPolicy;
+
+  const policyTransactions = useMemo(() => {
+    if (!policy) return [];
+    const list: any[] = [];
+
+    // Subsequent installment records from db.expenses / finance records matching this policy
+    const relatedFinance = (db.expenses || []).filter(
+      (e) =>
+        e.referenceNo?.includes(policy.policyNumber) ||
+        e.description?.includes(policy.policyNumber) ||
+        (e.notes && e.notes.includes(policy.id))
+    );
+
+    const sumInstallments = relatedFinance.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const initialPaid = Math.max(0, Number(policy.amountPaid ?? policy.totalPremium) - sumInstallments);
+
+    if (initialPaid > 0) {
+      list.push({
+        id: `init-${policy.id}`,
+        date: policy.issueDate || policy.purchaseDate || policy.startDate,
+        referenceNo: `${policy.policyNumber}-INIT`,
+        description: `Initial Premium Collection (${policy.policyholderName})`,
+        method: 'Initial Payment',
+        amount: initialPaid,
+        status: 'Success',
+      });
+    }
+
+    relatedFinance.forEach((f) => {
+      const methodMatch = f.notes?.match(/via\s+([A-Za-z\s/]+)/i);
+      list.push({
+        id: f.id,
+        date: f.date,
+        referenceNo: f.referenceNo || `TXN-${f.id.slice(-6)}`,
+        description: f.description,
+        method: methodMatch ? methodMatch[1].trim() : 'Bank Transfer',
+        amount: Number(f.amount),
+        status: 'Success',
+      });
+    });
+
+    return list;
+  }, [policy, db.expenses]);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[300px]">
@@ -66,9 +137,6 @@ export const PolicyDetailsPage: React.FC = () => {
       </div>
     );
   }
-
-  const activeId = id && canAccessPolicy(id) ? id : (selectedId || visiblePolicies[0]?.id || '');
-  const policy = (id && fetchedPolicy) || visiblePolicies.find((p) => p.id === activeId) || visiblePolicies[0] || fetchedPolicy;
 
   if (!policy) {
     return (
@@ -82,6 +150,68 @@ export const PolicyDetailsPage: React.FC = () => {
 
   const relatedDocs = (db.documents || []).filter((d) => d.policyId === policy.id);
   const relatedRenewals = (db.renewals || []).filter((r) => r.policyId === policy.id);
+
+  const openPaymentModal = () => {
+    setPaymentAmount(policy?.outstandingAmount ?? 0);
+    setReferenceNo(`UTR-${Date.now().toString().slice(-6)}`);
+    setPaymentDate(new Date().toISOString().slice(0, 10));
+    setPaymentNotes('');
+    setPaymentModalOpen(true);
+  };
+
+  const handleRecordPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!policy || paymentAmount <= 0) return;
+
+    setIsSubmittingPayment(true);
+    try {
+      const currentPaid = Number(policy.amountPaid ?? policy.totalPremium);
+      const newAmountPaid = currentPaid + Number(paymentAmount);
+      const newOutstanding = Math.max(0, Number(policy.totalPremium) - newAmountPaid);
+
+      const refNumber = referenceNo.trim() || `TXN-${Date.now().toString().slice(-6)}`;
+      const stamp = `${paymentDate}: Collected ${formatINR(Number(paymentAmount))} via ${paymentMethod} (Ref: ${refNumber}). Remaining balance: ${formatINR(newOutstanding)}.`;
+
+      // 1. Update policy in backend & frontend state
+      await updatePolicy(policy.id, {
+        amountPaid: newAmountPaid,
+        endorsements: [stamp, ...(policy.endorsements || [])],
+      });
+
+      // 2. Record finance income entry
+      await addFinanceRecord({
+        type: 'Income',
+        category: 'Policy Premium Payment',
+        description: `Premium payment for policy ${policy.policyNumber} (${policy.policyholderName})`,
+        amount: Number(paymentAmount),
+        date: paymentDate,
+        referenceNo: refNumber,
+        financialYear: '2026-27',
+        reconciled: true,
+        notes: `Policy ID: ${policy.id} via ${paymentMethod}. ${paymentNotes.trim()}`,
+      });
+
+      // 3. Update local fetchedPolicy state if active
+      setFetchedPolicy((prev: any) =>
+        prev
+          ? {
+              ...prev,
+              amountPaid: newAmountPaid,
+              outstandingAmount: newOutstanding,
+              endorsements: [stamp, ...(prev.endorsements || [])],
+            }
+          : prev
+      );
+
+      showToast(`Recorded payment of ${formatINR(Number(paymentAmount))} for ${policy.policyNumber}.`);
+      setPaymentModalOpen(false);
+    } catch (err: any) {
+      console.error('Failed to record payment:', err);
+      showToast('Failed to record payment. Please try again.', 'error');
+    } finally {
+      setIsSubmittingPayment(false);
+    }
+  };
 
   const handleAddEndorsement = (e: React.FormEvent) => {
     e.preventDefault();
@@ -187,12 +317,38 @@ export const PolicyDetailsPage: React.FC = () => {
             <div>
               <dt className="text-xs text-slate-500">Total Premium</dt>
               <dd className="font-bold text-[#0F223A] tabular-nums mt-0.5">{formatINR(policy.totalPremium)}</dd>
+              <p className="text-[11px] text-slate-600 font-medium tabular-nums mt-0.5">
+                Paid: {formatINR(policy.amountPaid ?? policy.totalPremium)}
+              </p>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-500">Payment Status</dt>
               {(policy.outstandingAmount ?? 0) > 0 ? (
-                <p className="text-[10px] text-amber-600 font-medium">
-                  Outstanding: {formatINR(policy.outstandingAmount ?? 0)}
-                </p>
+                <div className="mt-0.5 space-y-1">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                    <AlertCircle className="w-3 h-3 text-amber-600" />
+                    Due: {formatINR(policy.outstandingAmount ?? 0)}
+                  </span>
+                  {isAdmin && (
+                    <div>
+                      <button
+                        type="button"
+                        onClick={openPaymentModal}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0D8A7E] hover:bg-[#0A6E65] text-white text-xs font-semibold shadow-xs transition-colors"
+                      >
+                        <CreditCard className="w-3.5 h-3.5" />
+                        Pay Outstanding
+                      </button>
+                    </div>
+                  )}
+                </div>
               ) : (
-                <p className="text-[10px] text-emerald-600 font-medium">Fully Paid</p>
+                <div className="mt-0.5 space-y-1">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    Fully Paid
+                  </span>
+                </div>
               )}
             </div>
           </dl>
@@ -254,6 +410,125 @@ export const PolicyDetailsPage: React.FC = () => {
               </div>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* Premium Collection & Transaction Statement Card */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-6 mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+          <div>
+            <h3 className="text-sm font-bold text-[#0F223A] flex items-center gap-2">
+              <Receipt className="w-4 h-4 text-[#0D8A7E]" />
+              Premium Payments & Transaction Statement
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Complete statement of collections, installments, and payment receipts for this policy.
+            </p>
+          </div>
+          {(policy.outstandingAmount ?? 0) > 0 && isAdmin && (
+            <button
+              type="button"
+              onClick={openPaymentModal}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0D8A7E] hover:bg-[#0A6E65] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              Record Payment
+            </button>
+          )}
+        </div>
+
+        {/* 3 Summary Metric Blocks */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+            <span className="text-xs text-slate-500 font-medium">Total Premium Due</span>
+            <p className="text-base font-bold text-[#0F223A] tabular-nums mt-0.5">{formatINR(policy.totalPremium)}</p>
+            <p className="text-[10px] text-slate-400 mt-0.5">
+              Base: {formatINR(policy.premium)} + GST: {formatINR(policy.gstAmount || policy.taxAmount || 0)}
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/70">
+            <span className="text-xs text-emerald-800 font-medium">Total Amount Collected</span>
+            <p className="text-base font-bold text-emerald-700 tabular-nums mt-0.5">
+              {formatINR(policy.amountPaid ?? policy.totalPremium)}
+            </p>
+            <p className="text-[10px] text-emerald-600 mt-0.5">
+              {Math.min(100, Math.round(((policy.amountPaid ?? policy.totalPremium) / (policy.totalPremium || 1)) * 100))}% of total premium settled
+            </p>
+          </div>
+
+          <div className={`p-3.5 rounded-xl border ${
+            (policy.outstandingAmount ?? 0) > 0
+              ? 'bg-amber-50/70 border-amber-200/80'
+              : 'bg-slate-50 border-slate-200/70'
+          }`}>
+            <span className={`text-xs font-medium ${
+              (policy.outstandingAmount ?? 0) > 0 ? 'text-amber-800' : 'text-slate-500'
+            }`}>
+              Pending Outstanding Balance
+            </span>
+            <p className={`text-base font-bold tabular-nums mt-0.5 ${
+              (policy.outstandingAmount ?? 0) > 0 ? 'text-amber-700' : 'text-emerald-700'
+            }`}>
+              {formatINR(policy.outstandingAmount ?? 0)}
+            </p>
+            <p className="text-[10px] text-slate-500 mt-0.5">
+              {(policy.outstandingAmount ?? 0) > 0
+                ? 'Action Required: Collect remaining balance'
+                : 'All premium installments fully cleared'}
+            </p>
+          </div>
+        </div>
+
+        {/* Transaction History Statement Table */}
+        <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#FAFBFD] border-b border-slate-200 text-slate-600 font-semibold">
+              <tr>
+                <th className="py-2.5 px-3">Date</th>
+                <th className="py-2.5 px-3">Receipt / Ref No.</th>
+                <th className="py-2.5 px-3">Transaction Description</th>
+                <th className="py-2.5 px-3">Payment Mode</th>
+                <th className="py-2.5 px-3 text-right">Amount Paid</th>
+                <th className="py-2.5 px-3 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 bg-white">
+              {policyTransactions.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-4 text-center text-slate-400">
+                    No transactions recorded yet.
+                  </td>
+                </tr>
+              ) : (
+                policyTransactions.map((tx, idx) => (
+                  <tr key={tx.id || idx} className="hover:bg-slate-50/60">
+                    <td className="py-2.5 px-3 font-medium text-slate-800 whitespace-nowrap">
+                      {formatShortDate(tx.date)}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono font-semibold text-[#0F223A] whitespace-nowrap">
+                      {tx.referenceNo}
+                    </td>
+                    <td className="py-2.5 px-3 text-slate-700">{tx.description}</td>
+                    <td className="py-2.5 px-3">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-medium">
+                        {tx.method || 'Online'}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 font-bold text-emerald-700 tabular-nums text-right whitespace-nowrap">
+                      {formatINR(tx.amount)}
+                    </td>
+                    <td className="py-2.5 px-3 text-center">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                        Success
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -351,6 +626,122 @@ export const PolicyDetailsPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Record Premium Payment Modal */}
+      <Modal
+        isOpen={paymentModalOpen}
+        onClose={() => setPaymentModalOpen(false)}
+        title={`Record Premium Payment — ${policy.policyNumber}`}
+        subtitle={`Collect pending outstanding premium for ${policy.policyholderName}`}
+        size="md"
+      >
+        <form onSubmit={handleRecordPayment} className="space-y-4">
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-xs">
+            <div className="flex justify-between text-slate-600">
+              <span>Total Policy Premium:</span>
+              <strong className="text-slate-800">{formatINR(policy.totalPremium)}</strong>
+            </div>
+            <div className="flex justify-between text-emerald-700">
+              <span>Already Collected:</span>
+              <strong>{formatINR(policy.amountPaid ?? policy.totalPremium)}</strong>
+            </div>
+            <div className="flex justify-between text-amber-700 font-bold border-t border-slate-200/80 pt-1.5">
+              <span>Current Outstanding:</span>
+              <span>{formatINR(policy.outstandingAmount ?? 0)}</span>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Payment Amount (₹) *
+            </label>
+            <FormattedNumberInput
+              value={paymentAmount}
+              onChange={(val) => setPaymentAmount(val)}
+              placeholder="0"
+            />
+            <p className="text-[10px] text-slate-500 mt-1">
+              Enter amount to collect (installment or full pending balance of {formatINR(policy.outstandingAmount ?? 0)}).
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Date *</label>
+              <input
+                type="date"
+                required
+                value={paymentDate}
+                onChange={(e) => setPaymentDate(e.target.value)}
+                className="w-full h-10 px-3 text-xs rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Method</label>
+              <select
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
+                className="w-full h-10 px-3 text-xs rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
+              >
+                <option value="UPI">UPI / QR Code</option>
+                <option value="Net Banking">Net Banking</option>
+                <option value="NEFT / RTGS">NEFT / RTGS</option>
+                <option value="Cheque / DD">Cheque / Demand Draft</option>
+                <option value="Credit / Debit Card">Credit / Debit Card</option>
+                <option value="Cash">Cash</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Transaction / UTR / Cheque Reference No.
+            </label>
+            <input
+              type="text"
+              value={referenceNo}
+              onChange={(e) => setReferenceNo(e.target.value)}
+              placeholder="e.g. UTR-9821387612 or CHQ-001294"
+              className="w-full h-10 px-3 text-xs rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Notes / Narration</label>
+            <textarea
+              rows={2}
+              value={paymentNotes}
+              onChange={(e) => setPaymentNotes(e.target.value)}
+              placeholder="e.g. Second installment paid via client's HDFC bank account..."
+              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:border-[#0D8A7E] outline-none resize-none"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setPaymentModalOpen(false)}
+              className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmittingPayment || paymentAmount <= 0}
+              className="px-5 py-2 rounded-xl bg-[#0D8A7E] hover:bg-[#0A6E65] text-white text-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+            >
+              {isSubmittingPayment ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  Recording...
+                </>
+              ) : (
+                'Confirm & Record Payment'
+              )}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

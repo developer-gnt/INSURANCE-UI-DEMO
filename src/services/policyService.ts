@@ -1,22 +1,34 @@
 import apiClient from '../api/axios';
 import { Policy } from '../types';
 
-const normalizePolicy = (p: any): Policy => ({
-  ...p,
-  totalPremium: Number(p?.totalPremium || p?.premium || 0),
-  premium: Number(p?.premium || 0),
-  discount: Number(p?.discount || 0),
-  gstAmount: Number(p?.gstAmount || p?.taxAmount || 0),
-  taxAmount: Number(p?.taxAmount || p?.gstAmount || 0),
-  amountPaid: p?.amountPaid !== undefined ? Number(p.amountPaid) : Number(p?.totalPremium || p?.premium || 0),
-  outstandingAmount: Number(p?.outstandingAmount || 0),
-  sumInsured: Number(p?.sumInsured || 0),
-  deductible: Number(p?.deductible || 0),
-  coveredMembers: Array.isArray(p?.coveredMembers) ? p.coveredMembers : [],
-  addOns: Array.isArray(p?.addOns) ? p.addOns : [],
-  endorsements: Array.isArray(p?.endorsements) ? p.endorsements : [],
-  periodHistory: Array.isArray(p?.periodHistory) ? p.periodHistory : [],
-});
+const normalizePolicy = (p: any): Policy => {
+  const total = Number(p?.totalPremium ?? p?.premium ?? 0);
+  const paid =
+    p?.amountPaid !== undefined && p?.amountPaid !== null
+      ? Number(p.amountPaid)
+      : total;
+  const outstanding =
+    p?.outstandingAmount !== undefined && p?.outstandingAmount !== null
+      ? Number(p.outstandingAmount)
+      : Math.max(0, Math.round((total - paid) * 100) / 100);
+
+  return {
+    ...p,
+    totalPremium: total,
+    premium: Number(p?.premium || 0),
+    discount: Number(p?.discount || 0),
+    gstAmount: Number(p?.gstAmount || p?.taxAmount || 0),
+    taxAmount: Number(p?.taxAmount || p?.gstAmount || 0),
+    amountPaid: paid,
+    outstandingAmount: outstanding,
+    sumInsured: Number(p?.sumInsured || 0),
+    deductible: Number(p?.deductible || 0),
+    coveredMembers: Array.isArray(p?.coveredMembers) ? p.coveredMembers : [],
+    addOns: Array.isArray(p?.addOns) ? p.addOns : [],
+    endorsements: Array.isArray(p?.endorsements) ? p.endorsements : [],
+    periodHistory: Array.isArray(p?.periodHistory) ? p.periodHistory : [],
+  };
+};
 
 export const policyService = {
   getAll: async (filters?: { category?: string; status?: string; insurerId?: string; clientId?: string }): Promise<Policy[]> => {

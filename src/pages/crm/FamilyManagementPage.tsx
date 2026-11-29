@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { UserPlus, Search, Pencil, Trash2, ArrowUpRight, Link2 } from 'lucide-react';
+import { UserPlus, Search, Pencil, Trash2, ArrowUpRight, Link2, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCRM } from '../../context/CRMContext';
 import { FamilyMember, FamilyRelation, KYCStatus } from '../../types';
@@ -35,6 +35,7 @@ export const FamilyManagementPage: React.FC = () => {
   const [selectedPolicyId, setSelectedPolicyId] = useState('');
   const [selectedLinkRole, setSelectedLinkRole] = useState<'Dependent' | 'Insured' | 'Policyholder'>('Dependent');
   const [deleteTarget, setDeleteTarget] = useState<FamilyMember | null>(null);
+  const [promotingId, setPromotingId] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     primaryClientId: visibleClients[0]?.id || '',
@@ -105,14 +106,14 @@ export const FamilyManagementPage: React.FC = () => {
     setModalOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.primaryClientId) return;
     const primaryClient = visibleClients.find((c) => c.id === form.primaryClientId);
     if (editing) {
-      updateFamilyMember(editing.id, form);
+      await updateFamilyMember(editing.id, form);
     } else {
-      addFamilyMember({
+      await addFamilyMember({
         ...form,
         familyGroupId: primaryClient?.familyGroupId || `fam-${form.primaryClientId}`,
         isPrimaryClient: false,
@@ -121,17 +122,25 @@ export const FamilyManagementPage: React.FC = () => {
     setModalOpen(false);
   };
 
-  const handleLinkToPolicy = (e: React.FormEvent) => {
+  const handleLinkToPolicy = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!linkModalMember || !selectedPolicyId) return;
     const policy = visiblePolicies.find((p) => p.id === selectedPolicyId);
     if (!policy) return;
-    const exists = (policy.coveredMembers || []).some((cm) => cm.memberId === linkModalMember.id);
+    const exists = (policy.coveredMembers || []).some(
+      (cm) => cm.memberId === linkModalMember.id || (cm as any).familyMemberId === linkModalMember.id
+    );
     if (!exists) {
-      updatePolicy(policy.id, {
+      await updatePolicy(policy.id, {
         coveredMembers: [
           ...(policy.coveredMembers || []),
-          { memberId: linkModalMember.id, memberName: linkModalMember.name, role: selectedLinkRole },
+          {
+            memberId: linkModalMember.id,
+            familyMemberId: linkModalMember.id,
+            memberName: linkModalMember.name,
+            role: selectedLinkRole,
+            memberRole: selectedLinkRole,
+          },
         ],
       });
     }
@@ -208,11 +217,23 @@ export const FamilyManagementPage: React.FC = () => {
           {!m.isPrimaryClient && (
             <button
               type="button"
-              onClick={() => promoteFamilyMemberToClient(m.id)}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-sky-700 hover:bg-sky-50"
+              disabled={promotingId === m.id}
+              onClick={async () => {
+                setPromotingId(m.id);
+                try {
+                  await promoteFamilyMemberToClient(m.id);
+                } finally {
+                  setPromotingId(null);
+                }
+              }}
+              className="p-1.5 rounded-lg text-slate-500 hover:text-sky-700 hover:bg-sky-50 disabled:opacity-50"
               title="Promote to Primary Client (Preserves History)"
             >
-              <ArrowUpRight className="w-4 h-4" />
+              {promotingId === m.id ? (
+                <Loader2 className="w-4 h-4 animate-spin text-sky-600" />
+              ) : (
+                <ArrowUpRight className="w-4 h-4" />
+              )}
             </button>
           )}
           <button
@@ -446,7 +467,12 @@ export const FamilyManagementPage: React.FC = () => {
       <ConfirmationDialog
         isOpen={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
-        onConfirm={() => deleteTarget && deleteFamilyMember(deleteTarget.id)}
+        onConfirm={async () => {
+          if (deleteTarget) {
+            await deleteFamilyMember(deleteTarget.id);
+            setDeleteTarget(null);
+          }
+        }}
         title="Remove Family Member?"
         description={`Remove ${deleteTarget?.name} from family records?`}
         confirmLabel="Remove"

@@ -1,15 +1,33 @@
 import apiClient from '../api/axios';
 import { RenewalRecord, RenewalComparisonRecord } from '../types';
 
+export const normalizeRenewal = (raw: any): RenewalRecord => ({
+  id: raw.id,
+  policyId: raw.policyId || raw.policy_id || raw.policy?.id || '',
+  policyNumber: raw.policyNumber || raw.policy_number || raw.policy?.policyNumber || '',
+  clientId: raw.clientId || raw.client_id || raw.client?.id || '',
+  insurerId: raw.insurerId || raw.insurer_id || raw.insurer?.id || '',
+  category: raw.category || raw.policy?.category || 'Health',
+  expiryDate: raw.expiryDate || raw.expiry_date || raw.policy?.expiryDate || '',
+  previousPremium: Number(raw.previousPremium || raw.previous_premium || raw.policy?.totalPremium || raw.policy?.premium || 0),
+  renewalPremium: Number(raw.renewalPremium || raw.renewal_premium || raw.policy?.totalPremium || raw.policy?.premium || 0),
+  status: raw.status || 'Upcoming',
+  assignedStaffId: raw.assignedStaffId || raw.assigned_staff_id || raw.policy?.assignedStaffId || 'staff-2',
+  reminderStage: raw.reminderStage || raw.reminder_stage || '60 Days',
+  lastFollowUpDate: raw.lastFollowUpDate || raw.last_follow_up_date || '',
+  followUpNotes: raw.followUpNotes || raw.follow_up_notes || '',
+});
+
 export const renewalService = {
   getAll: async (status?: string, daysWindow?: number): Promise<RenewalRecord[]> => {
     const res: any = await apiClient.get('/renewals', { params: { status, daysWindow } });
-    if (res && Array.isArray(res.renewals)) return res.renewals;
-    return Array.isArray(res) ? res : [];
+    const list = res && Array.isArray(res.renewals) ? res.renewals : Array.isArray(res) ? res : [];
+    return list.map(normalizeRenewal);
   },
 
   getById: async (id: string): Promise<RenewalRecord> => {
-    return apiClient.get(`/renewals/${id}`);
+    const raw = await apiClient.get(`/renewals/${id}`);
+    return normalizeRenewal(raw);
   },
 
   update: async (id: string, data: Partial<RenewalRecord>): Promise<RenewalRecord> => {

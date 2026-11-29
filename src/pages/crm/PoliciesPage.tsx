@@ -533,7 +533,16 @@ export const PoliciesPage: React.FC = () => {
       render: (p) => (
         <div>
           <p className="font-semibold text-[#0F223A] tabular-nums">{formatINR(p.totalPremium)}</p>
-          <p className="text-[11px] text-slate-400 tabular-nums">
+          {(p.outstandingAmount ?? 0) > 0 ? (
+            <span className="inline-block text-[10px] text-amber-700 bg-amber-50 font-bold px-1.5 py-0.2 rounded border border-amber-200">
+              Due: {formatINR(p.outstandingAmount ?? 0)}
+            </span>
+          ) : (
+            <span className="inline-block text-[10px] text-emerald-700 bg-emerald-50 font-bold px-1.5 py-0.2 rounded border border-emerald-200">
+              Paid
+            </span>
+          )}
+          <p className="text-[11px] text-slate-400 tabular-nums mt-0.5">
             SI {formatINR(p.sumInsured)}
             {p.deductible && p.deductible > 0 ? ` · Ded ${formatINR(p.deductible)}` : ''}
           </p>
